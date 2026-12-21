@@ -1,0 +1,1 @@
+import {getProducts,categories} from '../../lib/catalog'; import SearchGrid from './SearchGrid'; export default async function Page({searchParams}){const p=await getProducts(); const sp=await searchParams; return <main><h1>المنتجات</h1><SearchGrid products={p} categories={categories} initialCat={sp.cat||''}/></main>}

@@ -1,1 +1,6 @@
-import {getProducts,categories} from '../lib/catalog'; import ProductGrid from './ProductGrid'; export default async function Home(){const p=await getProducts(); return <main><section className="hero"><h1>الخياط</h1><h2>جودة.. ثقة.. توفير</h2><p>مؤنة الشهر الأساسية بأعلى جودة تشرفك وسعر يوفر جيبك — جملة وقطاعي في المنيا، ويوجد توصيل.</p><a className="btn" href="/products">تسوق الآن</a></section><h2>أقسامنا</h2><div className="grid">{Object.entries(categories).map(([k,v])=><a className="card" key={k} href={`/products?cat=${k}`}><h3>{v}</h3><p>{p.filter(x=>x.category===k).length} منتج</p></a>)}</div><h2>منتجات مميزة</h2><ProductGrid products={p.filter(x=>x.featured).slice(0,12)}/></main>}
+import {getProducts,categories} from '../lib/catalog'; import ProductGrid from './ProductGrid'; import HomeClient from './HomeClient';
+export default async function Home(){const p=await getProducts(); const offers=p.filter(x=>x.isOffer); const featured=p.filter(x=>x.featured);
+return <><HomeClient products={p} categories={categories}/>
+<section className="wrap" id="offers"><h2 className="secTitle">عروض الخميس والجمعة <small>{offers.length} عروض من قائمة المحل</small></h2><ProductGrid products={offers}/></section>
+<section className="wrap"><h2 className="secTitle">مختارات المحل <small>وصل حديثًا والأكثر طلبًا عندنا</small></h2><ProductGrid products={featured.slice(0,12)}/></section>
+</>}

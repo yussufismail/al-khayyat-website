@@ -1,0 +1,49 @@
+name: Publish SEO update (temporary)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-seo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack zip, replace tree, remove zip and workflow
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/unpacked
+          mkdir -p /tmp/unpacked
+          unzip -q al-khayyat-official.zip -d /tmp/unpacked
+          SRC=/tmp/unpacked
+          if [ ! -f "$SRC/package.json" ] && [ ! -f "$SRC/index.html" ]; then
+            count=$(find "$SRC" -mindepth 1 -maxdepth 1 ! -name __MACOSX | wc -l)
+            if [ "$count" -eq 1 ]; then
+              inner=$(find "$SRC" -mindepth 1 -maxdepth 1 ! -name __MACOSX -type d | head -n 1)
+              if [ -n "$inner" ]; then SRC="$inner"; fi
+            fi
+          fi
+          echo "Using source: $SRC"
+          ls -la "$SRC"
+          if [ ! -f "$SRC/package.json" ] && [ ! -f "$SRC/index.html" ]; then
+            echo "No package.json or index.html found in zip root" >&2
+            exit 1
+          fi
+          rm -rf "$SRC/.git" "$SRC/node_modules" "$SRC/__MACOSX" "$SRC/.vercel" "$SRC/al-khayyat-official.zip"
+          rm -f "$SRC/.env" "$SRC/.env.local"
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$SRC"/. .
+          rm -f al-khayyat-official.zip .github/workflows/publish-seo.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Add SEO meta schema sitemap"
+          git push origin HEAD:main

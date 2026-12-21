@@ -4,7 +4,8 @@ import {
 BadgeCheck, BadgePercent, Check, ChevronLeft, Clock, Handshake, Headphones,
 ChevronDown, Flame, Home as HomeIcon, Info, Instagram, LayoutGrid, MapPin, MessageCircle,
 Facebook, Minus, Package, Pencil, Phone, Plus, Search, ShieldCheck, ShoppingCart, Youtube,
-Sparkles, Store, Tag, Trash2, Truck, User, Wheat, X, ArrowUp, Banknote, LayoutDashboard, SlidersHorizontal
+Sparkles, Store, Tag, Trash2, Truck, User, Wheat, X, ArrowUp, Banknote, LayoutDashboard, SlidersHorizontal,
+Pause, Play, Eye, RotateCcw, ChevronRight
 } from "lucide-react";
 import { api, type ApiResponse } from "./api";
 import logoImg from "./assets/logo.jpg";
@@ -76,6 +77,83 @@ const discountPct = (p: Product, mode: Mode) => {
   return Math.round(((p.oldPrice - price) / p.oldPrice) * 100);
 };
 
+/* Arabic search: normalize hamza/taa-marbuta/yaa + Egyptian colloquial synonyms. */
+const normalizeAr = (s: string) => s.toLowerCase()
+  .replace(/[\u064B-\u0652\u0640]/g, "")
+  .replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+  .replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+  .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+  .trim();
+const SEARCH_SYNONYMS: Record<string, string[]> = {
+  "ارز": ["رز"], "رز": ["ارز"], "سمنه": ["سمن"], "سمن": ["سمنه"],
+  "بهارات": ["عطاره", "توابل", "سبع بهارات"], "توابل": ["بهارات", "عطاره"],
+  "عطاره": ["بهارات", "توابل"], "ياميش": ["تمر", "زبيب", "مكسرات"],
+  "فطار": ["جبن", "شاي", "قهوه"], "مونه": ["سكر", "رز", "زيت", "مكرونه"],
+  "طماطم": ["صلصه"], "صلصه": ["طماطم"], "شوكولاته": ["شوكلت", "هوت شوكلت"],
+  "كرستال": ["كريستال"], "عروسه": ["العروسه"], "بن": ["قهوه"], "قهوه": ["بن"],
+  "عصير": ["تانج", "فروتي"], "جبنه": ["جبن"], "لبن": ["جبن", "البان"],
+  "زيت قلي": ["زيت"], "حلو": ["حلاوه", "عسل"], "مشروبات": ["قهوه", "شاي", "نسكافيه"],
+};
+function matchesSearch(p: Product, query: string): boolean {
+  const q = normalizeAr(query);
+  if (!q) return true;
+  const hay = normalizeAr(`${p.name} ${p.unit} ${p.description} ${catLabel(p.category)}`);
+  return q.split(/\s+/).every((token) =>
+    hay.includes(token) || (SEARCH_SYNONYMS[token] ?? []).some((syn) => hay.includes(normalizeAr(syn))));
+}
+/* Price-per-kg / per-litre, only when the listed unit parses unambiguously. */
+function parseMeasure(unit: string): { amount: number; kind: "kg" | "litre" } | null {
+  const u = unit.trim();
+  if (!u || u.includes("/")) return null;
+  if (u === "للكيلو") return { amount: 1, kind: "kg" };
+  if (u.includes("نصف كيلو")) return { amount: 0.5, kind: "kg" };
+  if (u.includes("ربع كيلو")) return { amount: 0.25, kind: "kg" };
+  const kg = u.match(/([\d.]+)\s*كيلو/);
+  if (kg?.[1]) return { amount: Number(kg[1]), kind: "kg" };
+  if (u === "كيلو" || u.startsWith("كيلو ")) return { amount: 1, kind: "kg" };
+  const g = u.match(/([\d.]+)\s*(?:جم|جرام)/);
+  if (g?.[1]) return { amount: Number(g[1]) / 1000, kind: "kg" };
+  const l = u.match(/([\d.]+)\s*لتر/);
+  if (l?.[1]) return { amount: Number(l[1]), kind: "litre" };
+  const ml = u.match(/([\d.]+)\s*مل/);
+  if (ml?.[1]) return { amount: Number(ml[1]) / 1000, kind: "litre" };
+  return null;
+}
+function unitPrice(p: Product, mode: Mode): string | null {
+  const price = priceOf(p, mode);
+  const m = parseMeasure(p.unit);
+  if (price == null || !m || m.amount <= 0 || m.amount === 1) return null;
+  const value = price / m.amount;
+  const shown = value >= 100 ? Math.round(value).toLocaleString("en-US") : String(Math.round(value * 10) / 10);
+  return `يعني ${m.kind === "kg" ? "الكيلو" : "اللتر"} بـ ${shown} ج.م`;
+}
+const usePrefersReducedMotion = () => {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduced(mq.matches);
+    const on = () => setReduced(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return reduced;
+};
+function Reveal({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") { setShown(true); return; }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { setShown(true); io.disconnect(); }
+    }, { threshold: 0.08 });
+    io.observe(el);
+    const fallback = window.setTimeout(() => setShown(true), 2500);
+    return () => { io.disconnect(); window.clearTimeout(fallback); };
+  }, []);
+  return <div ref={ref} className={shown ? "reveal-in" : "reveal-wait"}>{children}</div>;
+}
+
 export function App() {
   const queryClient = useQueryClient();
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: () => api.getCatalog({}) });
@@ -104,6 +182,14 @@ export function App() {
   const addToCart = (p: Product, qty = 1) => {
     setCart((c) => ({ ...c, [p.id]: (c[p.id] ?? 0) + qty }));
     showToast(`اتضاف ${p.name} للسلة`);
+  };
+  const addQuantitiesToCart = (list: Array<{ product: Product; qty: number }>) => {
+    setCart((c) => {
+      const next = { ...c };
+      for (const item of list) next[item.product.id] = (next[item.product.id] ?? 0) + item.qty;
+      return next;
+    });
+    showToast("رجّعنا طلبك اللي فات للسلة");
   };
   const addManyToCart = (list: Product[]) => {
     setCart((c) => {
@@ -141,7 +227,7 @@ export function App() {
       {view === "home" && (
         <Home
           products={products} loading={catalog.isPending} mode={mode}
-          onCategory={openCategory} onAdd={addToCart} onAddMany={addManyToCart} onSelect={setSelected} go={go} cart={cart} setQty={setQty}
+          onCategory={openCategory} onAdd={addToCart} onAddMany={addManyToCart} onAddQuantities={addQuantitiesToCart} onSelect={setSelected} go={go} cart={cart} setQty={setQty}
           onBrand={(b) => { setSearch(b); setCategory("all"); go("products"); }}
         />
       )}
@@ -174,7 +260,7 @@ export function App() {
       )}
       <a
         href={WA} target="_blank" rel="noreferrer" aria-label="اطلب واتساب"
-        className="fixed bottom-safe-offset-24 left-4 z-40 flex h-14 w-14 lg:bottom-safe-offset-5 items-center justify-center rounded-full bg-[#1faa55] text-white shadow-2xl shadow-black/30 transition hover:scale-110"
+        className="fixed bottom-safe-offset-5 left-4 z-40 hidden h-14 w-14 items-center justify-center rounded-full bg-[#1faa55] text-white shadow-2xl shadow-black/30 transition hover:scale-110 lg:flex"
       >
         <MessageCircle className="h-7 w-7" />
       </a>
@@ -196,7 +282,8 @@ export function App() {
         </div>
       </nav>
       {selected && (
-        <ProductModal product={selected} mode={mode} onClose={() => setSelected(null)} onAdd={(p, q) => { addToCart(p, q); setSelected(null); }} />
+        <ProductModal key={selected.id} product={selected} products={products} mode={mode} onClose={() => setSelected(null)}
+          onSelect={setSelected} onAdd={(p, q) => { addToCart(p, q); setSelected(null); }} />
       )}
       {toast && (
         <div role="status" className="anim-rise fixed bottom-safe-offset-24 right-1/2 z-50 flex translate-x-1/2 items-center gap-2 rounded-full bg-[var(--red-deep)] px-5 py-3 font-bold text-[#ffe9b8] shadow-2xl">
@@ -280,9 +367,10 @@ function Header({ view, go, cartCount, mode, setMode, onCategory, onSearch }: {
 }
 
 /* ---------------- Home ---------------- */
-function Home({ products, loading, mode, onCategory, onAdd, onAddMany, onSelect, go, cart, setQty, onBrand }: {
+function Home({ products, loading, mode, onCategory, onAdd, onAddMany, onAddQuantities, onSelect, go, cart, setQty, onBrand }: {
   products: Product[]; loading: boolean; mode: Mode;
   onCategory: (k: string) => void; onAdd: (p: Product) => void; onAddMany: (list: Product[]) => void;
+  onAddQuantities: (list: Array<{ product: Product; qty: number }>) => void;
   onSelect: (p: Product) => void; go: (v: View) => void;
   cart: Record<number, number>; setQty: (id: number, qty: number) => void; onBrand: (b: string) => void;
 }) {
@@ -296,7 +384,8 @@ function Home({ products, loading, mode, onCategory, onAdd, onAddMany, onSelect,
     .slice(0, 10);
   return (
     <main>
-      <Hero go={go} productCount={products.length} offerCount={offers.length} />
+      <Hero go={go} products={products} mode={mode} onAdd={onAdd} onSelect={onSelect} onCategory={onCategory} />
+      <CategoryCircles products={products} onCategory={onCategory} />
       {mode === "wholesale" && (
         <div className="bg-[#7A0E14] px-4 py-3 text-center font-black text-[#FFF8EC]">
           <Store className="ml-2 inline h-5 w-5 text-[#C9A227]" /> وضع الجملة مفعّل — الأسعار المعروضة أسعار جملة للتجار والمحلات
@@ -327,12 +416,15 @@ function Home({ products, loading, mode, onCategory, onAdd, onAddMany, onSelect,
 
       <Marquee />
       <TrustStrip />
-      <OfferTiles onCategory={onCategory} go={go} offerCount={offers.length} />
+      <Reveal><OfferTiles onCategory={onCategory} go={go} offerCount={offers.length} /></Reveal>
+      <SpiceStory onCategory={onCategory} />
+      <SpiceShelf products={products} mode={mode} onAdd={onAdd} onSelect={onSelect} />
       <SpiceMasonry onCategory={onCategory} />
       <OffersBanner offers={offers} mode={mode} onAdd={onAdd} onSelect={onSelect} onCategory={onCategory} cart={cart} setQty={setQty} />
-      <Bundles products={products} mode={mode} onAddMany={onAddMany} />
+      <Reveal><Bundles products={products} mode={mode} onAddMany={onAddMany} /></Reveal>
+      <ReorderStrip products={products} mode={mode} onAddQuantities={onAddQuantities} />
       <MounaBuilder products={products} mode={mode} onAddMany={onAddMany} />
-      <ProductSection title={sold.length >= 4 ? "الأكثر مبيعًا" : "مختارات المحل"}
+      <ProductSection rail title={sold.length >= 4 ? "الأكثر مبيعًا" : "مختارات المحل"}
         sub={sold.length >= 4
           ? (mode === "wholesale" ? "الأكثر طلبًا من التجار والمحلات" : "الأكثر طلبًا من عملائنا — بسعر الجملة للقطاعي")
           : "منتجات مميزة مختارة من قائمة أسعارنا — بسعر الجملة للقطاعي"}
@@ -348,7 +440,7 @@ function Home({ products, loading, mode, onCategory, onAdd, onAddMany, onSelect,
       <BrandsStrip products={products} onBrand={onBrand} />
       <FeatureStrip go={go} />
       <WhyUs />
-      <WholesaleBanner go={go} />
+      <WholesaleBanner go={go} products={products} />
       <StoryTrust />
       <Faq />
       <AboutStrip go={go} />
@@ -356,42 +448,88 @@ function Home({ products, loading, mode, onCategory, onAdd, onAddMany, onSelect,
   );
 }
 
-/* Old style restored (2026-12-21, at Yousef's request): wood storefront
-   hero, glowing logo, huge gold الخياط, جودة.. ثقة.. توفير ribbon. */
-function Hero({ go, productCount, offerCount }: {
-  go: (v: View) => void; productCount: number; offerCount: number;
+/* Preview upgrade (2026-12-21): 3-slide hero carousel — بهارات / أرز / زيوت —
+   over the approved wood storefront, glowing logo and huge gold الخياط.
+   One light 3D stage (CSS perspective + parallax chips), pause control,
+   swipe + arrows + dots, reduced-motion safe. Slides feature real products. */
+function Hero({ go, products, mode, onAdd, onSelect, onCategory }: {
+  go: (v: View) => void; products: Product[]; mode: Mode;
+  onAdd: (p: Product) => void; onSelect: (p: Product) => void; onCategory: (k: string) => void;
 }) {
+  const reduced = usePrefersReducedMotion();
+  const offerCount = products.filter((p) => p.isOffer).length;
+  const pick = (cats: string[], namePart?: string) =>
+    products.find((p) => cats.includes(p.category) && !isOut(p) && priceOf(p, mode) != null && (!namePart || p.name.includes(namePart)))
+    ?? products.find((p) => cats.includes(p.category) && !isOut(p) && priceOf(p, mode) != null);
+  const slides = [
+    {
+      key: "spices", num: "01", kicker: "العطارة والبهارات", ghost: "بهارات",
+      title: "بهارات تظبط أكلك وتشرف سفرتك",
+      text: "اطحن، اخلط، ذق — عطارة وبهارات وبقوليات بالكيلو من رف العطّار عندنا.",
+      img: spicesImg, cat: "legumes", accent: "#e8a33d", product: pick(["legumes"], "بهارات"),
+      chips: ["اطحن", "اخلط", "ذق"],
+    },
+    {
+      key: "rice", num: "02", kicker: "الأرز والمؤنة", ghost: "أرز",
+      title: "رز مؤنة الشهر بسعر الجملة",
+      text: "أرز بأنواع وأحجام لحد الشكارة، وسكر ومكرونة وشاي — مؤنتك كاملة في طلب واحد.",
+      img: grainsImg, cat: "rice", accent: "#e8c766", product: pick(["rice"]),
+      chips: ["شكائر", "بسعر الجملة", "توصيل المنيا"],
+    },
+    {
+      key: "oils", num: "03", kicker: "زيوت الطعام", ghost: "زيوت",
+      title: "زيوت وسمنة لأشهر البراندات",
+      text: "زيت عباد الشمس وذرة وزيوت قلي من اللتر لحد الجركن، للبيت والمطاعم والمحلات.",
+      img: oilsImg, cat: "oils", accent: "#d4a017", product: pick(["oils"]),
+      chips: ["عباد الشمس", "ذرة", "جراكن جملة"],
+    },
+  ];
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const touchX = useRef<number | null>(null);
+  const goSlide = (i: number) => setIndex(((i % slides.length) + slides.length) % slides.length);
+
+  useEffect(() => {
+    if (paused || reduced) return;
+    const t = window.setTimeout(() => goSlide(index + 1), 5200);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, paused, reduced]);
+
+  const firstSlide = slides[0];
+  if (!firstSlide) return null;
+  const slide = slides[index] ?? firstSlide;
+
   return (
-    <section className="relative overflow-hidden bg-[#2b1206] text-white">
-      <img src={woodImg} alt="" aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover object-center" />
-      <div className="absolute inset-0 bg-gradient-to-l from-[#1d0a02]/55 via-transparent to-[#1d0a02]/35" aria-hidden="true" />
+    <section className="relative overflow-hidden bg-[#2b1206] text-white" aria-label="الخياط أبو هلال للمواد الغذائية">
+      <img src={woodImg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" />
+      <div className="absolute inset-0 bg-gradient-to-l from-[#1d0a02]/60 via-transparent to-[#1d0a02]/40" aria-hidden="true" />
+      <div className="absolute inset-0 transition-opacity duration-1000" aria-hidden="true"
+        style={{ background: `radial-gradient(55rem 30rem at 18% 30%, ${slide.accent}33, transparent 62%)` }} />
       <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#1d0a02]/70 to-transparent" aria-hidden="true" />
 
-      <div className="relative mx-auto grid max-w-[92rem] items-center gap-10 px-4 pb-16 pt-12 lg:grid-cols-2 lg:pb-20 lg:pt-16">
-        {/* Copy — right side in RTL, exactly like the old style */}
+      <div className="relative mx-auto grid max-w-[92rem] items-center gap-10 px-4 pb-14 pt-10 lg:grid-cols-2 lg:pb-16 lg:pt-14">
         <div className="anim-rise text-center lg:text-right">
           <p className="font-display inline-block -rotate-1 rounded-full bg-[#FFF3D9] px-6 py-2 text-base font-black text-[#7A0E14] shadow-xl sm:text-lg">
             كل احتياجاتك الغذائية في مكان واحد
           </p>
           <h1 className="font-display mt-4 font-black leading-[1.05]">
-            <span className="gold-text flex items-center justify-center gap-3 text-[5.2rem] drop-shadow-[0_16px_34px_rgba(0,0,0,.75)] sm:text-[8rem] lg:justify-start xl:text-[9.5rem]">
+            <span className="gold-text flex items-center justify-center gap-3 text-[4.6rem] drop-shadow-[0_16px_34px_rgba(0,0,0,.75)] sm:text-[7.5rem] lg:justify-start xl:text-[9rem]">
               الخياط
-              <ShoppingCart className="h-14 w-14 shrink-0 text-[#e8c766] drop-shadow-[0_10px_20px_rgba(0,0,0,.7)] sm:h-20 sm:w-20" aria-hidden="true" />
+              <ShoppingCart className="h-12 w-12 shrink-0 text-[#e8c766] drop-shadow-[0_10px_20px_rgba(0,0,0,.7)] sm:h-20 sm:w-20" aria-hidden="true" />
             </span>
-            <span className="mt-1 block text-3xl text-white drop-shadow-[0_10px_24px_rgba(0,0,0,.8)] sm:text-5xl">
-              — للمواد الغذائية —
-            </span>
+            <span className="mt-1 block text-3xl text-white drop-shadow-[0_10px_24px_rgba(0,0,0,.8)] sm:text-5xl">— للمواد الغذائية —</span>
           </h1>
-          <p className="font-display mt-6 inline-block bg-[#c81a24] px-10 py-2.5 text-2xl font-black text-white shadow-2xl [clip-path:polygon(4%_0,100%_0,96%_100%,0_100%)] sm:text-3xl">
+          <p className="font-display mt-5 inline-block bg-[#c81a24] px-10 py-2.5 text-2xl font-black text-white shadow-2xl [clip-path:polygon(4%_0,100%_0,96%_100%,0_100%)] sm:text-3xl">
             جودة .. ثقة .. توفير
           </p>
-          <p className="mx-auto mt-6 max-w-xl text-lg font-bold leading-relaxed text-white drop-shadow-[0_6px_16px_rgba(0,0,0,.85)] lg:mx-0 lg:text-xl">
+          <p className="mx-auto mt-5 max-w-xl text-lg font-bold leading-relaxed text-white drop-shadow-[0_6px_16px_rgba(0,0,0,.85)] lg:mx-0 lg:text-xl">
             <strong className="text-[#ffe9b8]">الخياط أبو هلال للمواد الغذائية</strong> — بنكسر الأسعار في المنيا،
             مؤنة الشهر الأساسية بأعلى جودة تشرفك وسعر يوفر جيبك،{" "}
             <strong className="text-[#e8c766]">بسعر الجملة للقطاعي</strong>.
           </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
+          <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
             <button type="button" onClick={() => go("products")}
               className="btn-gold font-display group relative flex items-center gap-2 overflow-hidden rounded-full px-9 py-4 text-xl font-black transition hover:scale-105">
               <ShoppingCart className="h-6 w-6" /> تسوق الآن
@@ -406,14 +544,14 @@ function Hero({ go, productCount, offerCount }: {
               <MessageCircle className="h-6 w-6" /> واتساب
             </a>
           </div>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-black text-white drop-shadow-[0_4px_12px_rgba(0,0,0,.9)] lg:justify-start">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-black text-white drop-shadow-[0_4px_12px_rgba(0,0,0,.9)] lg:justify-start">
             <span className="flex items-center gap-1.5"><Truck className="h-5 w-5 text-[#e8c766]" /> يوجد توصيل داخل المنيا</span>
             <span className="flex items-center gap-1.5"><Clock className="h-5 w-5 text-[#e8c766]" /> مفتوح دائمًا</span>
             <span className="flex items-center gap-1.5"><BadgePercent className="h-5 w-5 text-[#e8c766]" /> عروض الخميس والجمعة</span>
           </div>
-          <dl className="mx-auto mt-8 grid max-w-xl grid-cols-3 rounded-3xl bg-black/35 px-4 py-4 text-center shadow-2xl ring-1 ring-[#C9A227]/50 backdrop-blur-md lg:mx-0">
+          <dl className="mx-auto mt-7 grid max-w-xl grid-cols-3 rounded-3xl bg-black/35 px-4 py-4 text-center shadow-2xl ring-1 ring-[#C9A227]/50 backdrop-blur-md lg:mx-0">
             {[
-              [productCount > 0 ? String(productCount) : "—", "منتج"],
+              [products.length > 0 ? String(products.length) : "—", "منتج"],
               ["12", "قسم مؤنة"],
               [offerCount > 0 ? String(offerCount) : "—", "عرض خاص"],
             ].map(([num, label], i) => (
@@ -425,21 +563,521 @@ function Hero({ go, productCount, offerCount }: {
           </dl>
         </div>
 
-        {/* Glowing logo — left side, like the old style */}
-        <div className="relative mx-auto w-full max-w-md lg:max-w-lg">
-          <div className="absolute left-1/2 top-1/2 h-[85%] w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#e8c766]/35 blur-3xl" aria-hidden="true" />
-          <div className="anim-floaty-slow relative">
-            <img src={logoImg} alt="شعار الخياط أبو هلال للمواد الغذائية"
-              className="w-full rounded-full object-cover shadow-[0_0_110px_rgba(232,199,102,.55),0_45px_80px_-25px_rgba(0,0,0,.9)] ring-4 ring-[#C9A227]" />
+        {/* 3D carousel stage */}
+        <div className="relative mx-auto w-full max-w-md lg:max-w-lg" style={{ perspective: "1100px" }}
+          onMouseMove={(e) => {
+            if (reduced || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+            const r = e.currentTarget.getBoundingClientRect();
+            setTilt({ x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5 });
+          }}
+          onMouseLeave={() => setTilt({ x: 0, y: 0 })}
+          onTouchStart={(e) => { touchX.current = e.touches[0]?.clientX ?? null; }}
+          onTouchEnd={(e) => {
+            const start = touchX.current;
+            const end = e.changedTouches[0]?.clientX;
+            touchX.current = null;
+            if (start == null || end == null || Math.abs(end - start) < 42) return;
+            goSlide(index + (end < start ? 1 : -1));
+          }}>
+          <div className="absolute left-1/2 top-1/2 h-[85%] w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-colors duration-1000" aria-hidden="true"
+            style={{ backgroundColor: `${slide.accent}55` }} />
+          <div className="hero-stage relative overflow-hidden rounded-b-[2.5rem] rounded-t-[11rem] shadow-[0_50px_90px_-25px_rgba(0,0,0,.9)] ring-2 ring-[#C9A227]/70"
+            style={{ transform: `rotateY(${tilt.x * -9}deg) rotateX(${tilt.y * 7}deg)`, transformStyle: "preserve-3d" }}>
+            <div key={slide.key} className="hero-slide-in relative aspect-[4/5] max-h-[34rem] w-full sm:aspect-[5/5]">
+              <img src={slide.img} alt={slide.title} className="absolute inset-0 h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1d0a02]/95 via-[#1d0a02]/30 to-[#1d0a02]/20" aria-hidden="true" />
+              <span className="font-display pointer-events-none absolute left-4 top-16 select-none text-7xl font-black text-white/15 [writing-mode:vertical-rl]" aria-hidden="true">{slide.ghost}</span>
+              <span className="glass-dark font-display absolute right-5 top-16 rounded-full px-4 py-1.5 font-black text-[#ffe9b8]">
+                {slide.num} — {slide.kicker}
+              </span>
+              <div className="absolute inset-x-0 bottom-0 p-5 pt-16">
+                <h2 className="font-display text-3xl font-black leading-tight drop-shadow-[0_8px_20px_rgba(0,0,0,.8)] sm:text-4xl">{slide.title}</h2>
+                <p className="mt-2 max-w-md font-bold text-white/92">{slide.text}</p>
+                {slide.product && (
+                  <div className="glass-dark mt-4 flex items-center gap-3 rounded-3xl p-3">
+                    <button type="button" onClick={() => slide.product && onSelect(slide.product)} aria-label={`عرض سريع ${slide.product.name}`}
+                      className="flex min-w-0 flex-1 items-center gap-3 text-right">
+                      <img src={IMAGES[slide.product.imageKey] ?? essentialsImg} alt="" className="h-14 w-14 shrink-0 rounded-2xl bg-white object-contain" />
+                      <span className="min-w-0">
+                        <span className="font-display block truncate font-black text-white">{slide.product.name}{slide.product.unit ? ` — ${slide.product.unit}` : ""}</span>
+                        <span className="font-display font-black text-[#e8c766]">
+                          {priceOf(slide.product, mode) != null ? fmt(priceOf(slide.product, mode) ?? 0) : "اسأل عن السعر"}
+                          <span className="mr-2 text-sm text-white/80">{mode === "wholesale" ? "سعر الجملة" : "سعر الجملة للقطاعي"}</span>
+                        </span>
+                      </span>
+                    </button>
+                    <button type="button" onClick={() => slide.product && onAdd(slide.product)} aria-label={`أضف ${slide.product.name} للسلة`}
+                      className="btn-gold font-display flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 font-black">
+                      <Plus className="h-5 w-5" /> ضيف
+                    </button>
+                  </div>
+                )}
+                <button type="button" onClick={() => onCategory(slide.cat)}
+                  className="font-display mt-4 flex items-center gap-1.5 font-black text-[#ffe9b8] underline decoration-[#C9A227] decoration-2 underline-offset-4">
+                  تسوق قسم {slide.kicker} <ChevronLeft className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+            {!paused && !reduced && (
+              <span key={`bar-${index}`} className="hero-progress-bar absolute bottom-0 right-0 h-1.5 bg-[#e8c766]" aria-hidden="true" />
+            )}
           </div>
-          <p className="font-display absolute -top-2 right-0 rotate-1 rounded-2xl bg-[#FFF3D9] px-5 py-2.5 text-lg font-black text-[#7A0E14] shadow-2xl sm:right-4">
-            سعر الجملة للقطاعي
-          </p>
-          <img src={heroImg} alt="زيت ورز وسكر وعطارة الخياط أبو هلال للمواد الغذائية"
-            className="anim-floaty absolute -bottom-6 left-0 w-32 rounded-[1.6rem] object-cover shadow-2xl ring-2 ring-[#C9A227] sm:-left-4 sm:w-40" />
+
+          <img src={logoImg} alt="شعار الخياط أبو هلال للمواد الغذائية"
+            className="anim-floaty-slow absolute -top-4 left-2 h-24 w-24 rounded-full object-cover shadow-[0_0_70px_rgba(232,199,102,.65)] ring-4 ring-[#C9A227] sm:-left-4 sm:h-28 sm:w-28" />
+          <div className="pointer-events-none absolute left-3 top-36 hidden flex-col items-start gap-2 sm:flex" aria-hidden="true">
+            {slide.chips.map((chip, i) => (
+              <span key={`${slide.key}-${chip}`} className="anim-floaty glass-dark font-display rounded-full px-3.5 py-1 text-xs font-black text-[#ffe9b8]"
+                style={{ animationDelay: `${i * 0.9}s` }}>{chip}</span>
+            ))}
+          </div>
+
+          <div className="mt-5 flex items-center justify-center gap-3">
+            <button type="button" onClick={() => goSlide(index - 1)} aria-label="الشريحة اللي فاتت"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-[#ffe9b8] ring-1 ring-[#C9A227]/60 backdrop-blur transition hover:bg-black/55">
+              <ChevronRight className="h-6 w-6" />
+            </button>
+            <div className="flex items-center gap-2" role="group" aria-label="شرائح الهيرو">
+              {slides.map((s, i) => (
+                <button key={s.key} type="button" onClick={() => goSlide(i)} aria-label={`شريحة ${s.kicker}`} aria-current={i === index ? "true" : undefined}
+                  className={`h-3 min-h-0 rounded-full p-0 transition-all ${i === index ? "w-10 bg-[#e8c766]" : "w-3 bg-white/40 hover:bg-white/70"}`} />
+              ))}
+            </div>
+            <button type="button" onClick={() => goSlide(index + 1)} aria-label="الشريحة اللي جاية"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-[#ffe9b8] ring-1 ring-[#C9A227]/60 backdrop-blur transition hover:bg-black/55">
+              <ChevronLeft className="h-6 w-6" />
+            </button>
+            <button type="button" onClick={() => setPaused((v) => !v)} aria-label={paused ? "تشغيل تبديل الشرائح" : "إيقاف تبديل الشرائح"} aria-pressed={paused}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-[#ffe9b8] ring-1 ring-[#C9A227]/60 backdrop-blur transition hover:bg-black/55">
+              {paused ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
       </div>
       <div className="pattern-band relative h-4 bg-[#2b0608]/80" aria-hidden="true" />
+    </section>
+  );
+}
+
+/* El Hawag-style circular category rail: every قسم as a round photo medallion. */
+function CategoryCircles({ products, onCategory }: {
+  products: Product[]; onCategory: (k: string) => void;
+}) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const scrollRail = (dir: number) => railRef.current?.scrollBy({ left: dir * 340, behavior: "smooth" });
+  return (
+    <section className="mx-auto max-w-[92rem] px-4 pt-9" aria-label="أقسام المؤنة والعطارة">
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-black text-[var(--red-deep)] md:text-3xl">أقسام سريعة</h2>
+          <p className="font-bold text-[var(--dim)]">دوس على القسم وتشوف منتجاته بأسعارنا اليومية</p>
+        </div>
+        <div className="hidden shrink-0 gap-2 md:flex">
+          <button type="button" onClick={() => scrollRail(1)} aria-label="مرر الأقسام لليمين"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--red)] shadow ring-1 ring-[var(--border)]">
+            <ChevronRight className="h-6 w-6" />
+          </button>
+          <button type="button" onClick={() => scrollRail(-1)} aria-label="مرر الأقسام لليسار"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--red)] shadow ring-1 ring-[var(--border)]">
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+        </div>
+      </div>
+      <div ref={railRef} className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:gap-5">
+        {CATEGORIES.slice(1).map((c) => {
+          const count = c.key === "offers"
+            ? products.filter((x) => x.isOffer).length
+            : products.filter((x) => x.category === c.key).length;
+          return (
+            <button key={c.key} type="button" onClick={() => onCategory(c.key)}
+              aria-label={`${c.label}، ${count} ${c.key === "offers" ? "عرض" : "منتج"}`}
+              className="group w-24 shrink-0 snap-start text-center md:w-28">
+              <span className="relative block overflow-hidden rounded-full shadow-lg shadow-red-900/20 ring-2 ring-[var(--gold)] transition duration-500 group-hover:-translate-y-1.5 group-hover:ring-4">
+                <img src={c.img} alt={c.label} className="aspect-square w-full object-cover transition duration-700 group-hover:scale-110" loading="lazy" />
+                {count > 0 && (
+                  <span className="font-display absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2b0608]/80 px-2.5 py-0.5 text-[11px] font-black text-[#ffe9b8] backdrop-blur">
+                    {count} {c.key === "offers" ? "عرض" : "منتج"}
+                  </span>
+                )}
+              </span>
+              <span className="font-display mt-2.5 block text-sm font-black leading-snug text-[var(--red-deep)] md:text-base">{c.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* Pinned scroll story: اطحن / اخلط / ذق — a spice jar builds layer by layer
+   (كركم، بابريكا، كمون، خلطة سبع بهارات) with counter + progress, then the
+   blend cards fan out. Colorway chips jump to their layer, staying in sync.
+   Reduced-motion renders the finished, static version. */
+const SPICE_LAYERS = [
+  { name: "كركم", color: "#e9a13b", deep: "#9a5a12", note: "لون دهبي دافي للأرز والشوربة" },
+  { name: "بابريكا", color: "#c23a22", deep: "#7c1d0e", note: "حمرة وحلاوة خفيفة للمشويات" },
+  { name: "كمون", color: "#9a7b45", deep: "#5f4718", note: "نكهة الأرض للفول والعدس" },
+  { name: "خلطة سبع بهارات", color: "#7A0E14", deep: "#42060a", note: "خلطة جاهزة تظبط أي طبخة" },
+] as const;
+const SPICE_STEPS = [
+  { title: "اطحن", text: "عطارة وبهارات وبقوليات بالكيلو من قائمة أسعارنا اليومية، بأسعار معلنة على كل منتج." },
+  { title: "اخلط", text: "خلطة 7 بهارات جاهزة في الكتالوج، وبهارات وبقوليات سائبة بالكيلو لقسم العطارة." },
+  { title: "ذق", text: "جودة تشرفك وسعر يوفر جيبك — دي خلطة الخياط أبو هلال للمواد الغذائية." },
+] as const;
+
+function SpiceStory({ onCategory }: { onCategory: (k: string) => void }) {
+  const reduced = usePrefersReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (reduced) { setProgress(1); return; }
+    let raf = 0;
+    const update = () => {
+      const el = sectionRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const total = rect.height - window.innerHeight;
+      setProgress(total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0);
+    };
+    const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(raf); };
+  }, [reduced]);
+
+  const p = reduced ? 1 : progress;
+  const activeLayer = Math.min(3, Math.floor(p * 3.999));
+  const activeStep = Math.min(2, Math.floor(p * 2.999));
+  const fan = Math.min(1, Math.max(0, (p - 0.7) / 0.3));
+  const active = SPICE_LAYERS[activeLayer] ?? SPICE_LAYERS[0];
+
+  const jumpToLayer = (i: number) => {
+    const el = sectionRef.current;
+    if (!el || reduced) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const total = el.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: top + (i / SPICE_LAYERS.length) * total + 8, behavior: "smooth" });
+  };
+
+  return (
+    <section ref={sectionRef} aria-label="قصة عطارة الخياط أبو هلال للمواد الغذائية: اطحن، اخلط، ذق"
+      className={`relative ${reduced ? "" : "h-[340vh]"}`}>
+      <div className={`${reduced ? "" : "sticky top-0 flex h-[100svh] items-center"} overflow-hidden bg-[#2b0608] text-white`}>
+        <img src={spicesImg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-25" />
+        <div className="absolute inset-0 bg-gradient-to-l from-[#2b0608] via-[#2b0608]/72 to-[#2b0608]/35" aria-hidden="true" />
+        <div className="absolute inset-0 transition-opacity duration-700" aria-hidden="true"
+          style={{ background: `radial-gradient(46rem 26rem at 22% 55%, ${active.color}40, transparent 62%)` }} />
+        <div className="pattern-band absolute inset-x-0 top-0 h-4 opacity-60" aria-hidden="true" />
+
+        <div className="relative mx-auto grid w-full max-w-[92rem] items-center gap-8 px-4 py-14 lg:grid-cols-2 lg:py-10">
+          <div>
+            <p className="font-display flex items-center gap-2 font-black text-[#ffe9b8]">
+              <Wheat className="h-5 w-5 text-[#C9A227]" /> رف العطّار بيتبني قدامك
+            </p>
+            <h2 className="font-display mt-2 text-4xl font-black leading-tight md:text-6xl">
+              اطحن. <span className="gold-text">اخلط.</span> ذق.
+            </h2>
+            <ol className="mt-6 space-y-3">
+              {SPICE_STEPS.map((step, i) => (
+                <li key={step.title}
+                  className={`flex gap-4 rounded-3xl p-4 transition-all duration-500 ${i === activeStep ? "glass-dark translate-x-0 opacity-100" : "opacity-45"}`}>
+                  <span className={`font-display flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-black ${i === activeStep ? "bg-[#C9A227] text-[#2b0608]" : "bg-white/12 text-white"}`}>
+                    {i + 1}
+                  </span>
+                  <span>
+                    <span className="font-display block text-xl font-black text-[#ffe9b8]">{step.title}</span>
+                    <span className="font-bold leading-relaxed text-white/90">{step.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="ألوان البهارات">
+              {SPICE_LAYERS.map((layer, i) => (
+                <button key={layer.name} type="button" onClick={() => jumpToLayer(i)}
+                  aria-pressed={i === activeLayer} aria-label={`طبقة ${layer.name}`}
+                  className={`font-display flex items-center gap-2 rounded-full px-4 py-2 font-black transition ${i === activeLayer ? "bg-[#FFF8EC] text-[#2b0608] shadow-xl" : "bg-white/10 text-white ring-1 ring-white/25 hover:bg-white/20"}`}>
+                  <span className="h-4 w-4 rounded-full ring-2 ring-white/70" style={{ backgroundColor: layer.color }} aria-hidden="true" />
+                  {layer.name}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-6 flex items-center gap-4">
+              <span className="font-display text-2xl font-black text-[#e8c766]" dir="ltr">
+                {String(activeLayer + 1).padStart(2, "0")} / 04
+              </span>
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/15" role="progressbar"
+                aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="تقدم بناء برطمان البهارات">
+                <span className="block h-full rounded-full bg-gradient-to-l from-[#e8c766] to-[#c81a24] transition-[width] duration-150"
+                  style={{ width: `${Math.round(p * 100)}%` }} />
+              </span>
+              <span className="font-black text-white/85">{active.name}</span>
+            </div>
+            {!reduced && p < 0.05 && <p className="mt-3 font-bold text-white/70">كمّل سكرول وشوف البرطمان بيتملي طبقة طبقة ↓</p>}
+          </div>
+
+          <div className="relative mx-auto w-full max-w-md">
+            {/* The jar */}
+            <div className="relative mx-auto w-52 sm:w-60" style={{ perspective: "900px" }}>
+              <div className="mx-auto h-7 w-36 rounded-t-2xl bg-gradient-to-b from-[#e8c766] to-[#9a7b1a] shadow-lg ring-1 ring-[#fff3c4]/60" aria-hidden="true" />
+              <div className="mx-auto h-4 w-44 bg-white/25 backdrop-blur-sm" aria-hidden="true" />
+              <div className="spice-jar relative h-72 overflow-hidden rounded-b-[3rem] rounded-t-xl bg-white/10 shadow-[inset_0_0_40px_rgba(255,255,255,.18),0_40px_70px_-25px_rgba(0,0,0,.9)] ring-2 ring-white/35 backdrop-blur-[2px] sm:h-80">
+                {SPICE_LAYERS.map((layer, i) => {
+                  const fill = Math.min(1, Math.max(0, p * 3.4 - i * 0.82));
+                  return (
+                    <div key={layer.name} className="absolute inset-x-0 flex items-center justify-center transition-all duration-300"
+                      style={{
+                        bottom: `${i * 23}%`, height: `${23 * fill}%`,
+                        background: `linear-gradient(180deg, ${layer.color}, ${layer.deep})`,
+                        opacity: fill <= 0 ? 0 : i === activeLayer ? 1 : 0.82,
+                        boxShadow: i === activeLayer ? `0 0 34px ${layer.color}` : undefined,
+                      }}>
+                      {fill > 0.55 && (
+                        <span className="font-display px-2 text-center text-sm font-black text-white drop-shadow-[0_2px_6px_rgba(0,0,0,.65)]">
+                          {layer.name}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+                <span className="pointer-events-none absolute inset-y-0 right-5 w-6 bg-gradient-to-l from-white/35 to-transparent" aria-hidden="true" />
+                <span className="font-display pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2b0608]/75 px-4 py-1 text-sm font-black text-[#ffe9b8] backdrop-blur">
+                  خلطة الخياط
+                </span>
+              </div>
+              <div className="mx-auto mt-3 h-4 w-48 rounded-[50%] bg-black/55 blur-md" aria-hidden="true" />
+            </div>
+
+            {/* Blend cards fan out at the end of the scroll */}
+            <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {SPICE_LAYERS.map((layer, i) => (
+                <button key={layer.name} type="button" onClick={() => jumpToLayer(i)} aria-label={`خلطة ${layer.name}: ${layer.note}`}
+                  className="rounded-3xl p-3.5 text-right shadow-2xl ring-1 ring-white/25 transition-shadow"
+                  style={{
+                    background: `linear-gradient(160deg, ${layer.color}, ${layer.deep})`,
+                    transform: reduced ? undefined : `rotate(${(i - 1.5) * 7 * fan}deg) translateY(${(1 - fan) * 34}px)`,
+                    opacity: 0.35 + fan * 0.65,
+                  }}>
+                  <span className="font-display block font-black leading-snug text-white drop-shadow">{layer.name}</span>
+                  <span className="mt-1 block text-[13px] font-bold leading-snug text-white/92">{layer.note}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => onCategory("legumes")}
+              className="btn-gold font-display mx-auto mt-7 flex items-center gap-2 rounded-full px-8 py-3.5 text-lg font-black transition hover:scale-105">
+              تسوق العطارة والبقوليات <ChevronLeft className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+        <div className="pattern-band absolute inset-x-0 bottom-0 h-4 opacity-60" aria-hidden="true" />
+      </div>
+    </section>
+  );
+}
+
+/* رف العطّار: real legumes/spices products standing on a wooden shelf rail. */
+function SpiceShelf({ products, mode, onAdd, onSelect }: {
+  products: Product[]; mode: Mode; onAdd: (p: Product) => void; onSelect: (p: Product) => void;
+}) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const items = products.filter((p) => p.category === "legumes").slice(0, 12);
+  if (items.length === 0) return null;
+  const scrollRail = (dir: number) => railRef.current?.scrollBy({ left: dir * 420, behavior: "smooth" });
+  return (
+    <section className="mx-auto max-w-[92rem] px-4 py-14" aria-label="رف العطّار">
+      <div className="mb-2 flex items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-3xl font-black text-[var(--red-deep)] md:text-4xl">رفّ العطّار</h2>
+          <p className="mt-1 font-bold text-[var(--dim)]">بقوليات وبهارات وياميش بالكيلو — زي ما هي على رف المحل</p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" onClick={() => scrollRail(1)} aria-label="مرر رف العطار لليمين"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--red)] shadow ring-1 ring-[var(--border)]">
+            <ChevronRight className="h-6 w-6" />
+          </button>
+          <button type="button" onClick={() => scrollRail(-1)} aria-label="مرر رف العطار لليسار"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--red)] shadow ring-1 ring-[var(--border)]">
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+        </div>
+      </div>
+      <div className="relative">
+        <div ref={railRef} className="no-scrollbar -mx-4 flex snap-x items-end gap-4 overflow-x-auto px-4 pb-1 pt-6">
+          {items.map((p) => {
+            const price = priceOf(p, mode);
+            const out = isOut(p);
+            return (
+              <article key={p.id} className="group w-44 shrink-0 snap-start md:w-52">
+                <button type="button" onClick={() => onSelect(p)} aria-label={`عرض سريع ${p.name}`} className="block w-full text-right">
+                  <span className="relative block overflow-hidden rounded-b-2xl rounded-t-[3.5rem] bg-white shadow-lg shadow-red-900/15 ring-2 ring-[#c9a227]/50 transition duration-500 group-hover:-translate-y-2">
+                    <img src={IMAGES[p.imageKey] ?? legumesImg} alt={p.name} className="aspect-[4/5] w-full object-contain p-3" loading="lazy" />
+                    <span className="font-display absolute inset-x-3 bottom-3 truncate rounded-full bg-[#7A0E14] px-3 py-1 text-center text-sm font-black text-[#ffe9b8]">
+                      {p.name}
+                    </span>
+                    {out && <span className="absolute inset-0 flex items-center justify-center bg-black/50 font-display font-black text-white">غير متوفر حاليًا</span>}
+                  </span>
+                </button>
+                <div className="mt-3 flex items-center justify-between gap-2 px-1">
+                  <span className="font-display font-black text-[var(--red)]">
+                    {price != null ? fmt(price) : "اسأل عن السعر"}
+                    {p.unit && <span className="block text-xs font-bold text-[var(--dim)]">{p.unit}</span>}
+                  </span>
+                  {!out && (
+                    <button type="button" onClick={() => onAdd(p)} aria-label={`أضف ${p.name} للسلة`}
+                      className="btn-red flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
+                      <Plus className="h-5 w-5" />
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+        <div className="wood-shelf relative h-5 rounded-md shadow-[0_18px_28px_-12px_rgba(43,18,6,.65)]" aria-hidden="true" />
+        <div className="mx-10 flex justify-between" aria-hidden="true">
+          <span className="h-7 w-3 rounded-b bg-[#5a3418]" /><span className="h-7 w-3 rounded-b bg-[#5a3418]" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* اطلب تاني: the customer's own last order, saved on this device only. */
+function ReorderStrip({ products, mode, onAddQuantities }: {
+  products: Product[]; mode: Mode;
+  onAddQuantities: (list: Array<{ product: Product; qty: number }>) => void;
+}) {
+  const [saved, setSaved] = useState<Array<{ id: number; qty: number }>>([]);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("khayyat-last-order");
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        setSaved(parsed.filter((x): x is { id: number; qty: number } =>
+          typeof x === "object" && x != null && typeof (x as { id?: unknown }).id === "number"));
+      }
+    } catch { setSaved([]); }
+  }, []);
+  const items = saved.flatMap((s) => {
+    const product = products.find((p) => p.id === s.id);
+    return product && !isOut(product) ? [{ product, qty: Math.max(1, s.qty || 1) }] : [];
+  });
+  if (items.length === 0) return null;
+  const prices = items.map((i) => priceOf(i.product, mode));
+  const total = prices.every((x) => x != null)
+    ? items.reduce((sum, i) => sum + (priceOf(i.product, mode) ?? 0) * i.qty, 0)
+    : null;
+  return (
+    <section className="mx-auto max-w-[92rem] px-4 pt-12" aria-label="اطلب تاني">
+      <div className="gold-frame flex flex-wrap items-center gap-5 rounded-[2rem] bg-[#fdf0d5] p-6 shadow-lg shadow-red-900/10 ring-1 ring-[var(--border)] md:p-7">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--red)] text-[#ffe9b8] shadow-lg">
+          <RotateCcw className="h-7 w-7" />
+        </span>
+        <div className="min-w-56 flex-1">
+          <h2 className="font-display text-2xl font-black text-[var(--red-deep)]">اطلب تاني</h2>
+          <p className="mt-1 font-bold text-[var(--dim)]">
+            آخر طلب ليك: {items.map((i) => `${i.product.name} × ${i.qty}`).join("، ")}
+            {total != null && <> — إجماليه بسعر النهاردة <strong className="text-[var(--red)]">{fmt(total)}</strong></>}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2.5">
+          <button type="button" onClick={() => onAddQuantities(items)}
+            className="btn-red font-display flex items-center gap-2 rounded-full px-7 py-3.5 font-black">
+            <ShoppingCart className="h-5 w-5" /> رجّعه للسلة
+          </button>
+          <button type="button" aria-label="مسح آخر طلب محفوظ"
+            onClick={() => { try { window.localStorage.removeItem("khayyat-last-order"); } catch { /* ignore */ } setSaved([]); }}
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[var(--red)] shadow ring-1 ring-[var(--border)]">
+            <Trash2 className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* Wholesale crate assembly: real مؤنة products drop into a wooden crate
+   when the section scrolls into view. */
+function WholesaleBanner({ go, products }: { go: (v: View) => void; products: Product[] }) {
+  const reduced = usePrefersReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const [assembled, setAssembled] = useState(false);
+  useEffect(() => {
+    if (reduced) { setAssembled(true); return; }
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") { setAssembled(true); return; }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { setAssembled(true); io.disconnect(); }
+    }, { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reduced]);
+
+  const cratePicks = ["rice", "oils", "sugar", "ghee"].flatMap((cat) => {
+    const found = products.find((p) => p.category === cat && !isOut(p));
+    return found ? [found] : [];
+  });
+
+  return (
+    <section className="mx-auto max-w-[92rem] px-4 pb-14">
+      <div className="relative overflow-hidden rounded-[2.5rem] shadow-2xl shadow-red-900/30">
+        <img src={wholesaleImg} alt="مخزن جملة الخياط أبو هلال للمواد الغذائية" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-l from-[#2b0608]/96 via-[#2b0608]/78 to-[#2b0608]/30" />
+        <div className="relative grid items-center gap-8 p-8 text-white md:p-12 lg:grid-cols-2">
+          <div>
+            <p className="font-display flex items-center gap-2 font-black text-[var(--gold-light)]"><Store className="h-5 w-5" /> للتجار والمحلات والمطاعم</p>
+            <h2 className="font-display mt-2 text-4xl font-black leading-tight md:text-5xl">صندوق الجملة بيتحضّر قدامك</h2>
+            <p className="mt-4 max-w-xl text-lg font-medium text-white/92">
+              قائمة أسعار جملة حية بدل صورة تتقادم: بدّل لوضع «جملة» من أعلى الموقع وشوف سعر كل صنف،
+              أو سيب بيانات محلك وهنبعتلك القائمة واتساب مع توصيل داخل المنيا والدفع عند الاستلام.
+            </p>
+            <ul className="mt-5 space-y-2 font-black">
+              {["أسعار جملة على كل منتج في الموقع", "كميات وشكائر وجراكن للمحلات", "طلب واتساب مُهيكل من السلة"].map((t) => (
+                <li key={t} className="flex items-center gap-2"><Check className="h-5 w-5 shrink-0 text-[#e8c766]" /> {t}</li>
+              ))}
+            </ul>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <button type="button" onClick={() => go("wholesale")}
+                className="btn-gold font-display rounded-full px-8 py-3.5 text-lg font-black transition hover:scale-105">
+                اطلب قائمة الأسعار
+              </button>
+              <a href={`${WA}?text=${encodeURIComponent("سلام، أنا تاجر وعايز قائمة أسعار الجملة من الخياط أبو هلال للمواد الغذائية")}`}
+                target="_blank" rel="noreferrer"
+                className="font-display flex items-center gap-2 rounded-full bg-[#1faa55] px-7 py-3.5 text-lg font-black text-white shadow-xl">
+                <MessageCircle className="h-5 w-5" /> واتساب الجملة
+              </a>
+            </div>
+          </div>
+
+          <div ref={ref} className="relative mx-auto w-full max-w-md" aria-hidden="true">
+            <div className="relative h-80 sm:h-96" style={{ perspective: "1000px" }}>
+              {cratePicks.map((p, i) => (
+                <img key={p.id} src={IMAGES[p.imageKey] ?? essentialsImg} alt=""
+                  className="absolute w-32 rounded-3xl bg-white object-contain p-2 shadow-2xl ring-2 ring-[#C9A227]/60 transition-all duration-700 sm:w-40"
+                  style={{
+                    right: `${6 + i * 21}%`, bottom: `${34 + (i % 2) * 7}%`, zIndex: i + 1,
+                    transform: assembled
+                      ? `translateY(0) rotate(${(i - 1.5) * 6}deg)`
+                      : `translateY(-190px) rotate(${(i - 1.5) * 16}deg)`,
+                    opacity: assembled ? 1 : 0,
+                    transitionDelay: `${i * 180}ms`,
+                    transitionTimingFunction: "cubic-bezier(.22,1.4,.36,1)",
+                  }} />
+              ))}
+              <div className="wood-crate absolute inset-x-2 bottom-0 z-10 h-36 rounded-b-3xl shadow-[0_35px_55px_-20px_rgba(0,0,0,.85)] ring-2 ring-[#3d1e08]"
+                style={{ transform: "rotateX(8deg)", transformStyle: "preserve-3d" }}>
+                <span className="font-display absolute inset-0 flex items-center justify-center text-2xl font-black text-[#ffe9b8] drop-shadow-[0_3px_8px_rgba(0,0,0,.8)]">
+                  الخياط أبو هلال — جملة
+                </span>
+              </div>
+            </div>
+            <p className="mt-3 text-center font-black text-[#ffe9b8]">رز وزيت وسكر وسمنة… صندوق مؤنة التاجر جاهز</p>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -641,8 +1279,8 @@ function StoryTrust() {
   );
 }
 
-function ProductSection({ title, sub, items, loading, mode, onAdd, onSelect, cart, setQty }: {
-  title: string; sub: string; items: Product[]; loading: boolean; mode: Mode;
+function ProductSection({ title, sub, items, loading, mode, onAdd, onSelect, cart, setQty, rail = false }: {
+  title: string; sub: string; items: Product[]; loading: boolean; mode: Mode; rail?: boolean;
   onAdd: (p: Product) => void; onSelect: (p: Product) => void;
   cart: Record<number, number>; setQty: (id: number, qty: number) => void;
 }) {
@@ -650,7 +1288,15 @@ function ProductSection({ title, sub, items, loading, mode, onAdd, onSelect, car
   return (
     <section className="mx-auto max-w-[92rem] px-4 py-12">
       <SectionTitle title={title} sub={sub} />
-      {loading ? <Loading /> : (
+      {loading ? <Loading /> : rail ? (
+        <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">
+          {items.map((p) => (
+            <div key={p.id} className="w-[15.5rem] shrink-0 snap-start sm:w-72">
+              <ProductCard p={p} mode={mode} onAdd={onAdd} onSelect={onSelect} qty={cart[p.id] ?? 0} setQty={setQty} />
+            </div>
+          ))}
+        </div>
+      ) : (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {items.map((p) => <ProductCard key={p.id} p={p} mode={mode} onAdd={onAdd} onSelect={onSelect} qty={cart[p.id] ?? 0} setQty={setQty} />)}
         </div>
@@ -860,11 +1506,17 @@ function FeatureStrip({ go }: { go: (v: View) => void }) {
 }
 
 function Marquee() {
+  const [paused, setPaused] = useState(false);
   const items = ["بنكسر الأسعار في المنيا", "مؤنة الشهر الأساسية", "سعر الجملة للقطاعي", "عروض الخميس والجمعة", "يوجد توصيل", "مفتوح دائمًا", "جودة تشرفك وسعر يوفر جيبك"];
   const row = [...items, ...items];
   return (
-    <div className="overflow-hidden border-y-2 border-[#C9A227]/50 bg-[#2b0608] py-3 text-[#ffe9b8]" aria-hidden="true">
-      <div className="marquee-track gap-0">
+    <div className="relative overflow-hidden border-y-2 border-[#C9A227]/50 bg-[#2b0608] py-3 text-[#ffe9b8]">
+      <button type="button" onClick={() => setPaused((v) => !v)} aria-pressed={paused}
+        aria-label={paused ? "تشغيل الشريط المتحرك" : "إيقاف الشريط المتحرك"}
+        className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#7A0E14] text-[#ffe9b8] ring-1 ring-[#C9A227]/60">
+        {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+      </button>
+      <div className="marquee-track gap-0" aria-hidden="true" style={paused ? { animationPlayState: "paused" } : undefined}>
         {[0, 1].map((half) => (
           <div key={half} className="flex shrink-0 items-center">
             {row.map((t, i) => (
@@ -921,7 +1573,8 @@ function ProductCard({ p, mode, onAdd, onSelect, qty = 0, setQty }: {
   return (
     <article ref={ref} onMouseMove={onMove} onMouseLeave={reset}
       className={`tilt-card card-luxe group flex flex-col overflow-hidden rounded-3xl ${mode === "wholesale" ? "ring-2 ring-[#C9A227]" : ""}`}>
-      <button type="button" onClick={() => onSelect(p)} aria-label={`تفاصيل ${p.name}`} className="relative block text-right">
+      <div className="relative">
+      <button type="button" onClick={() => onSelect(p)} aria-label={`تفاصيل ${p.name}`} className="relative block w-full text-right">
         <span className="product-stage block"><img src={IMAGES[p.imageKey] ?? essentialsImg} alt={p.name} className="aspect-square w-full object-contain p-3 transition duration-500 group-hover:scale-[1.035]" loading="lazy" /></span>
         {p.isOffer && (
           <span className="font-display absolute right-3 top-3 flex items-center gap-1 rounded-full bg-[var(--red-bright)] px-3 py-1 text-sm font-black text-white shadow-lg">
@@ -939,7 +1592,7 @@ function ProductCard({ p, mode, onAdd, onSelect, qty = 0, setQty }: {
           </span>
         )}
         {p.stockQty != null && p.stockQty > 0 && (
-          <span className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-[#1faa55] px-2.5 py-1 text-xs font-black text-white shadow">
+          <span className="absolute bottom-16 left-3 flex items-center gap-1 rounded-full bg-[#1faa55] px-2.5 py-1 text-xs font-black text-white shadow">
             <Check className="h-3.5 w-3.5" /> متوفر
           </span>
         )}
@@ -950,6 +1603,11 @@ function ProductCard({ p, mode, onAdd, onSelect, qty = 0, setQty }: {
           </span>
         )}
       </button>
+      <button type="button" onClick={() => onSelect(p)} aria-label={`عرض سريع ${p.name}`}
+        className="absolute bottom-3 left-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[#2b0608]/80 text-[#ffe9b8] shadow-lg backdrop-blur transition hover:scale-110">
+        <Eye className="h-5 w-5" />
+      </button>
+      </div>
       <div className="flex flex-1 flex-col gap-1.5 p-4">
         <p className="text-xs font-black tracking-wide text-[#9a7b1a]">{catLabel(p.category)}{p.unit ? ` • ${p.unit}` : ""}</p>
         <h3 className="font-display line-clamp-2 min-h-[3.4rem] text-lg font-black leading-snug">{p.name}</h3>
@@ -962,6 +1620,9 @@ function ProductCard({ p, mode, onAdd, onSelect, qty = 0, setQty }: {
                 <span className="mr-2 align-middle text-base font-bold text-[var(--dim)] line-through decoration-[var(--red-bright)] decoration-2">{fmt(p.oldPrice)}</span>
               )}
               <span className="mr-2 text-sm font-bold text-[var(--dim)]">{mode === "wholesale" ? "سعر الجملة" : "سعر القطاعي"}</span>
+              {unitPrice(p, mode) && (
+                <span className="mt-0.5 block text-sm font-black text-[#9a7b1a]">{unitPrice(p, mode)}</span>
+              )}
             </p>
           ) : (
             <p className="font-display text-lg font-black text-[var(--red)]">
@@ -995,8 +1656,9 @@ function ProductCard({ p, mode, onAdd, onSelect, qty = 0, setQty }: {
   );
 }
 
-function ProductModal({ product, mode, onClose, onAdd }: {
-  product: Product; mode: Mode; onClose: () => void; onAdd: (p: Product, qty: number) => void;
+function ProductModal({ product, products, mode, onClose, onAdd, onSelect }: {
+  product: Product; products: Product[]; mode: Mode; onClose: () => void;
+  onAdd: (p: Product, qty: number) => void; onSelect: (p: Product) => void;
 }) {
   const [qty, setQty] = useState(1);
   useEffect(() => {
@@ -1008,6 +1670,9 @@ function ProductModal({ product, mode, onClose, onAdd }: {
   const other = priceOf(product, mode === "wholesale" ? "retail" : "wholesale");
   const pct = discountPct(product, mode);
   const out = isOut(product);
+  const substitutes = products
+    .filter((x) => x.id !== product.id && x.category === product.category && !isOut(x))
+    .slice(0, 4);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`تفاصيل ${product.name}`}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -1039,8 +1704,31 @@ function ProductModal({ product, mode, onClose, onAdd }: {
               <p className="font-display text-2xl font-black text-[var(--red)]">{product.wholesalePrice != null ? fmt(product.wholesalePrice) : "اسأل عن السعر"}</p>
             </div>
           </div>
+          {unitPrice(product, mode) && (
+            <p className="mt-3 text-center font-black text-[#9a7b1a]">{unitPrice(product, mode)} — قارن الأحجام بسهولة</p>
+          )}
           {price == null && other == null && (
             <p className="mt-3 text-center font-bold text-[var(--dim)]">الأسعار بتتحدث أول بأول — ابعتلنا واتساب وهنرد عليك بأقل سعر.</p>
+          )}
+          {out && substitutes.length > 0 && (
+            <div className="mt-6">
+              <h4 className="font-display text-lg font-black text-[var(--red-deep)]">بدائل متوفرة من نفس القسم</h4>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {substitutes.map((alt) => (
+                  <button key={alt.id} type="button" onClick={() => onSelect(alt)} aria-label={`بديل: ${alt.name}`}
+                    className="flex items-center gap-3 rounded-2xl bg-[#fdf0d5] p-3 text-right ring-1 ring-[var(--border)] transition hover:-translate-y-0.5">
+                    <img src={IMAGES[alt.imageKey] ?? essentialsImg} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain" />
+                    <span className="min-w-0">
+                      <span className="font-display block truncate font-black">{alt.name}</span>
+                      <span className="text-sm font-black text-[var(--red)]">
+                        {priceOf(alt, mode) != null ? fmt(priceOf(alt, mode) ?? 0) : "اسأل عن السعر"}
+                        {alt.unit ? <span className="font-bold text-[var(--dim)]"> • {alt.unit}</span> : null}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           <div className="mt-6 flex items-center gap-3">
             <div className="flex items-center gap-2 rounded-full ring-2 ring-[var(--border)]">
@@ -1123,28 +1811,6 @@ function WhyUs() {
   );
 }
 
-function WholesaleBanner({ go }: { go: (v: View) => void }) {
-  return (
-    <section className="mx-auto max-w-[92rem] px-4 pb-14">
-      <div className="relative overflow-hidden rounded-[2.5rem] shadow-2xl shadow-red-900/30">
-        <img src={wholesaleImg} alt="مخزن جملة الخياط أبو هلال للمواد الغذائية" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-l from-[#2b0608]/95 via-[#2b0608]/70 to-transparent" />
-        <div className="relative max-w-xl p-8 text-white md:p-12">
-          <p className="font-display flex items-center gap-2 font-black text-[var(--gold-light)]"><Store className="h-5 w-5" /> للتجار والمحلات</p>
-          <h2 className="font-display mt-2 text-4xl font-black leading-tight md:text-5xl">قائمة أسعار الجملة</h2>
-          <p className="mt-4 text-lg font-medium text-white/90">
-            عندك محل أو سوبر ماركت؟ اطلب قائمة أسعار الجملة وهنبعتلك أحدث الأسعار على واتساب، مع توصيل داخل المنيا.
-          </p>
-          <button type="button" onClick={() => go("wholesale")}
-            className="font-display mt-7 rounded-full bg-[var(--gold)] px-8 py-3.5 text-lg font-black text-[#4a050a] shadow-xl transition hover:scale-105">
-            اطلب قائمة الأسعار
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function AboutStrip({ go }: { go: (v: View) => void }) {
   return (
     <section className="mx-auto grid max-w-[92rem] items-center gap-8 px-4 pb-16 md:grid-cols-2">
@@ -1180,17 +1846,6 @@ function AboutStrip({ go }: { go: (v: View) => void }) {
 }
 
 /* ---------------- Products ---------------- */
-const SYNONYMS: Record<string, string[]> = {
-  "أرز": ["رز"], "ارز": ["رز"], "سكر": ["سكر"], "زيت": ["زيت"], "سمن": ["سمنة"],
-  "بهارات": ["عطارة", "توابل"], "توابل": ["عطارة", "بهارات"], "عطارة": ["بهارات"],
-  "شاي": ["شاي"], "مكرونة": ["مكرونة"], "جبن": ["أجبان"], "لبن": ["ألبان"],
-  "عدس": ["بقوليات", "عدس"], "فول": ["بقوليات", "فول"], "مكسرات": ["مكسرات"],
-  "منظفات": ["منظفات"], "معلبات": ["معلبات"], "كاتشب": ["كاتشب"], "شوكولاتة": ["شوكلت"],
-  "تونة": ["تونة"], "صلصة": ["صلصة"], "قهوة": ["قهوة", "بن"], "بن": ["بن", "قهوة"],
-  "عصير": ["عصير", "تانج", "فروتي"], "كريستال": ["كريستال"], "سمنة": ["سمن"],
-  "رز": ["رز", "أرز"],
-};
-
 function ProductsView({ products, loading, mode, setMode, category, setCategory, search, setSearch, onAdd, onSelect, cart, setQty }: {
   products: Product[]; loading: boolean; mode: Mode; setMode: (m: Mode) => void;
   category: string; setCategory: (c: string) => void; search: string; setSearch: (s: string) => void;
@@ -1198,12 +1853,25 @@ function ProductsView({ products, loading, mode, setMode, category, setCategory,
   cart: Record<number, number>; setQty: (id: number, qty: number) => void;
 }) {
   const [sort, setSort] = useState<"featured" | "priceAsc" | "priceDesc" | "name" | "newest" | "discount">("featured");
+  const [availOnly, setAvailOnly] = useState(false);
+  const [pricedOnly, setPricedOnly] = useState(false);
+  const [size, setSize] = useState<"all" | "small" | "mid" | "large">("all");
+  const suggestions = search.trim()
+    ? products.filter((x) => matchesSearch(x, search)).slice(0, 6)
+    : [];
   const filtered = products.filter((p) => {
     const inCat = category === "all" ? true : category === "offers" ? p.isOffer : p.category === category;
-    const q = search.trim();
-    if (!q) return inCat;
-    const terms = [q, ...(SYNONYMS[q] ?? [])];
-    return inCat && terms.some((t) => p.name.includes(t) || p.unit.includes(t) || p.description.includes(t) || catLabel(p.category).includes(t));
+    if (!inCat || !matchesSearch(p, search)) return false;
+    if (availOnly && isOut(p)) return false;
+    if (pricedOnly && priceOf(p, mode) == null) return false;
+    if (size !== "all") {
+      const m = parseMeasure(p.unit);
+      if (!m) return false;
+      if (size === "small" && m.amount >= 1) return false;
+      if (size === "mid" && (m.amount < 1 || m.amount > 5)) return false;
+      if (size === "large" && m.amount <= 5) return false;
+    }
+    return true;
   }).sort((a, b) => {
     if (sort === "name") return a.name.localeCompare(b.name, "ar");
     if (sort === "newest") return b.createdAt.localeCompare(a.createdAt) || b.id - a.id;
@@ -1227,7 +1895,8 @@ function ProductsView({ products, loading, mode, setMode, category, setCategory,
         <label className="relative flex-1">
           <span className="sr-only">ابحث عن منتج</span>
           <Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--dim)]" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث عن رز، زيت، شاي…"
+          <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="ابحث عن منتج بالعامية"
+            placeholder="ابحث بالعامية: سمنة، بهارات، ياميش، رز…"
             className="w-full rounded-full bg-[var(--surface)] py-3.5 pl-4 pr-12 text-lg font-bold shadow ring-1 ring-[var(--border)] outline-none focus:ring-2 focus:ring-[var(--gold)]" />
         </label>
         <label className="flex items-center gap-2 rounded-full bg-[var(--surface)] px-4 py-1 shadow ring-1 ring-[var(--border)]">
@@ -1252,10 +1921,48 @@ function ProductsView({ products, loading, mode, setMode, category, setCategory,
           ))}
         </div>
       </div>
+      {suggestions.length > 0 && (
+        <div className="card-luxe mb-4 overflow-hidden rounded-3xl" aria-label="اقتراحات منتجات مطابقة">
+          {suggestions.map((x) => (
+            <button key={x.id} type="button" onClick={() => onSelect(x)} aria-label={`عرض سريع ${x.name}`}
+              className="flex w-full items-center gap-3 border-b border-[var(--border)] p-3 text-right transition last:border-0 hover:bg-[#fdf0d5]">
+              <img src={IMAGES[x.imageKey] ?? essentialsImg} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain" />
+              <span className="min-w-0 flex-1">
+                <span className="font-display block truncate font-black">{x.name}{x.unit ? ` — ${x.unit}` : ""}</span>
+                <span className="text-sm font-bold text-[var(--dim)]">{catLabel(x.category)}{isOut(x) ? " • غير متوفر حاليًا" : ""}</span>
+              </span>
+              <span className="font-display shrink-0 font-black text-[var(--red)]">
+                {priceOf(x, mode) != null ? fmt(priceOf(x, mode) ?? 0) : "اسأل عن السعر"}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="فلاتر إضافية">
+        <span className="flex items-center gap-1.5 font-black text-[var(--red-deep)]"><SlidersHorizontal className="h-4 w-4 text-[var(--gold)]" /> فلتر:</span>
+        <button type="button" aria-pressed={availOnly} onClick={() => setAvailOnly((v) => !v)}
+          className={`rounded-full px-4 py-1.5 text-sm font-black ring-1 transition ${availOnly ? "bg-[#1faa55] text-white ring-[#1faa55]" : "bg-[var(--surface)] text-[var(--dim)] ring-[var(--border)]"}`}>
+          المتوفر بس
+        </button>
+        <button type="button" aria-pressed={pricedOnly} onClick={() => setPricedOnly((v) => !v)}
+          className={`rounded-full px-4 py-1.5 text-sm font-black ring-1 transition ${pricedOnly ? "bg-[var(--red)] text-white ring-[var(--red)]" : "bg-[var(--surface)] text-[var(--dim)] ring-[var(--border)]"}`}>
+          سعر مؤكد
+        </button>
+        <label className="flex items-center gap-2 rounded-full bg-[var(--surface)] px-4 py-1 ring-1 ring-[var(--border)]">
+          <span className="text-sm font-black text-[var(--dim)]">الحجم</span>
+          <select value={size} onChange={(e) => setSize(e.target.value as typeof size)} aria-label="فلتر الحجم"
+            className="bg-transparent py-1 text-sm font-black outline-none">
+            <option value="all">كل الأحجام</option>
+            <option value="small">أقل من كيلو/لتر</option>
+            <option value="mid">من 1 لـ 5</option>
+            <option value="large">أكبر من 5 (شكائر وجراكن)</option>
+          </select>
+        </label>
+      </div>
       <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="اقتراحات بحث ذكية">
         <span className="flex items-center gap-1.5 font-black text-[var(--red-deep)]"><Sparkles className="h-4 w-4 text-[var(--gold)]" /> {search.trim() ? "اقتراحات:" : "الأكثر بحثًا:"}</span>
         {(search.trim()
-          ? [...new Set(products.filter((x) => x.name.includes(search.trim())).map((x) => x.name))].slice(0, 8)
+          ? [...new Set(products.filter((x) => matchesSearch(x, search)).map((x) => x.name))].slice(0, 8)
           : ["زيت كريستال", "شاي العروسة", "سكر الصقر", "مكرونة ستار", "سمن", "قهوة", "جبنة", "صلصة"]
         ).map((t) => (
           <button key={t} type="button" onClick={() => setSearch(t)}
@@ -1264,8 +1971,8 @@ function ProductsView({ products, loading, mode, setMode, category, setCategory,
       </div>
       <p className="mb-3 font-black text-[var(--dim)]" role="status">
         {filtered.length} منتج{category !== "all" ? ` في ${catLabel(category)}` : ""}{search.trim() ? ` لبحث «${search.trim()}»` : ""}
-        {(category !== "all" || search.trim()) && (
-          <button type="button" onClick={() => { setCategory("all"); setSearch(""); }}
+        {(category !== "all" || search.trim() || availOnly || pricedOnly || size !== "all") && (
+          <button type="button" onClick={() => { setCategory("all"); setSearch(""); setAvailOnly(false); setPricedOnly(false); setSize("all"); }}
             className="mr-3 rounded-full bg-[var(--red)] px-4 py-1 text-sm font-black text-white">مسح الفلاتر</button>
         )}
       </p>
@@ -1314,19 +2021,32 @@ function CartView({ items, mode, setCart, go, invalidate }: {
       notes: [form.notes, `لو منتج خلص: ${form.substitution}`].filter(Boolean).join(" — "),
       mode, items: items.map((i) => ({ productId: i.product.id, qty: i.qty })),
     }),
-    onSuccess: (res) => { setDone(res.orderId); setCart(() => ({})); invalidate(); },
+    onSuccess: (res) => {
+      try {
+        window.localStorage.setItem("khayyat-last-order",
+          JSON.stringify(items.map((i) => ({ id: i.product.id, qty: i.qty }))));
+      } catch { /* device storage unavailable */ }
+      setDone(res.orderId); setCart(() => ({})); invalidate();
+    },
     onError: (e) => setError(e instanceof Error ? e.message : "حصلت مشكلة، حاول تاني."),
   });
 
   const waText = () => {
     const lines = items.map((i) => {
       const price = priceOf(i.product, mode);
-      return `• ${i.product.name} × ${i.qty}${price != null ? ` = ${fmt(price * i.qty)}` : ""}`;
+      const unit = i.product.unit ? ` (${i.product.unit})` : "";
+      return `• ${i.product.name}${unit} × ${i.qty}${price != null ? ` = ${fmt(price * i.qty)}` : " — اسأل عن السعر"}`;
     });
     return encodeURIComponent(
-      `طلب جديد من موقع الخياط أبو هلال للمواد الغذائية (${mode === "wholesale" ? "جملة" : "قطاعي"})\n${lines.join("\n")}` +
-      `${allPriced ? `\nالإجمالي: ${fmt(total)}` : "\nبرجاء تأكيد الأسعار والإجمالي"}` +
-      `${form.name ? `\nالاسم: ${form.name}` : ""}${form.address ? `\nالعنوان: ${form.address}` : ""}`,
+      `طلب جديد من موقع الخياط أبو هلال للمواد الغذائية (${mode === "wholesale" ? "جملة للتجار" : "قطاعي بسعر الجملة"})\n` +
+      `——————————\n${lines.join("\n")}\n——————————` +
+      `${allPriced ? `\nالإجمالي بسعر القائمة: ${fmt(total)}` : "\nبرجاء تأكيد الأسعار والإجمالي"}` +
+      `\nالدفع عند الاستلام — توصيل داخل المنيا` +
+      `${form.name ? `\nالاسم: ${form.name}` : ""}` +
+      `${form.phone ? `\nالموبايل: ${form.phone}` : ""}` +
+      `${form.address ? `\nالعنوان: ${form.address}` : ""}` +
+      `\nلو منتج خلص: ${form.substitution}` +
+      `${form.notes ? `\nملاحظات: ${form.notes}` : ""}`,
     );
   };
 
@@ -1614,7 +2334,7 @@ function AboutView({ showToast }: { showToast: (m: string) => void }) {
         <Field label="رقم الموبايل (اختياري)" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} placeholder="01xxxxxxxxx" inputMode="tel" />
         <label className="mt-4 block">
           <span className="font-black">رسالتك</span>
-          <textarea name="message" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} rows={4}
+          <textarea value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} rows={4}
             placeholder="استفسار عن منتج، سعر، أو توصيل…"
             className="mt-1.5 w-full rounded-2xl bg-[var(--bg)] px-4 py-3 font-bold ring-1 ring-[var(--border)] outline-none focus:ring-2 focus:ring-[var(--gold)]" />
         </label>

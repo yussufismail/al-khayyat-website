@@ -185,5 +185,46 @@ img { user-select: none; }
 section { scroll-margin-top: 7rem; }
 ::placeholder { opacity: .85; }
 
+/* ---- Preview upgrade (2026-12-21): hero carousel, spice jar, shelf, crate ---- */
+@keyframes heroSlideIn {
+  from { opacity: 0; transform: translateY(34px) rotateY(-14deg) scale(.965); }
+  to { opacity: 1; transform: translateY(0) rotateY(0deg) scale(1); }
+}
+@keyframes heroProgressBar {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.hero-slide-in { animation: heroSlideIn .8s cubic-bezier(.22,1,.36,1) both; transform-style: preserve-3d; }
+.hero-progress-bar { animation: heroProgressBar 5.2s linear both; }
+.hero-stage { transition: transform .45s cubic-bezier(.22,1,.36,1); will-change: transform; }
+
+.reveal-wait { opacity: 0; transform: translateY(34px); }
+.reveal-in { opacity: 1; transform: none; transition: opacity .85s cubic-bezier(.22,1,.36,1), transform .85s cubic-bezier(.22,1,.36,1); }
+
+.spice-jar {
+  background:
+    linear-gradient(105deg, rgba(255,255,255,.16), rgba(255,255,255,.03) 42%, rgba(255,255,255,.12) 78%, rgba(255,255,255,.02));
+}
+.wood-shelf {
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 2px, transparent 2px 92px),
+    linear-gradient(180deg, #a06a34 0%, #7c4c1e 45%, #5a3418 100%);
+  box-shadow: inset 0 2px 0 rgba(255,230,180,.45), inset 0 -3px 0 rgba(0,0,0,.35);
+}
+.wood-crate {
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 3px, transparent 3px 44px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 2px, transparent 2px 118px),
+    linear-gradient(180deg, #96602c 0%, #74461c 55%, #54300f 100%);
+  box-shadow: inset 0 3px 0 rgba(255,230,180,.4), inset 0 -8px 18px rgba(0,0,0,.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide-in, .hero-progress-bar { animation: none; }
+  .hero-stage { transition: none; }
+  .reveal-wait { opacity: 1; transform: none; }
+  .reveal-in { transition: none; }
+}
+
 .pt-safe{padding-top:env(safe-area-inset-top)}.pb-safe{padding-bottom:env(safe-area-inset-bottom)}.bottom-safe-offset-24{bottom:calc(6rem + env(safe-area-inset-bottom))}.lg\:bottom-safe-offset-5{bottom:calc(1.25rem + env(safe-area-inset-bottom))}
 @media(max-width:1023px){.lg\:bottom-safe-offset-5{bottom:calc(6rem + env(safe-area-inset-bottom))}}

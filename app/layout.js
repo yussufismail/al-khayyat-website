@@ -4,7 +4,7 @@ export default function Layout({children}){return <html lang="ar" dir="rtl"><bod
 <div className="announce">بنكسّر الأسعار في المنيا · عروض الخميس والجمعة · أسعار جملة للقطاعي · <a href="tel:+201033834796">01033834796</a></div>
 <header><a className="brand" href="/"><span className="logoMark">خ</span><span>الخياط أبو هلال <small>للمواد الغذائية</small></span></a>
 <nav><a href="/">الرئيسية</a><a href="/products">المنتجات</a><a href="/#offers">العروض</a><a href="/wholesale">الجملة</a><a href="/contact">تواصل معنا</a></nav>
-<div className="headActions"><a href="/products" aria-label="بحث">⌕</a><a className="cartBtn" href="/checkout">السلة</a></div></header>
+<div className="headActions"><form className="headSearch" action="/products"><input name="q" placeholder="ابحث عن منتج…"/><button>بحث</button></form><a className="cartBtn" href="/checkout">السلة</a></div></header>
 {children}
 <footer><div className="footGrid"><div><b className="footBrand">الخياط أبو هلال للمواد الغذائية</b><p>جودة.. ثقة.. توفير<br/>مؤنة الشهر الأساسية بأعلى جودة تشرفك وسعر يوفر جيبك.</p></div>
 <div><h4>تواصل</h4><p>المنيا - حي مكة - شارع المجري - عند صيدلية مروان</p><p>الإدارة: عبدالرحمن محمد<br/>مساعد الإدارة: يوسف إسماعيل</p><p><a href="tel:+201033834796">01033834796</a></p></div>

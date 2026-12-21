@@ -82,3 +82,92 @@ footer{background:#1c0709;color:#f7e8d2;padding:44px 5% 90px;margin-top:40px}.fo
 .t-oils{background:radial-gradient(circle at 30% 18%,#fffdf6,#ffe29a 48%,#d99a16)}.t-cheese{background:radial-gradient(circle at 30% 18%,#fffef8,#fff3c4 48%,#e3b94e)}.t-legumes,.t-bulk{background:radial-gradient(circle at 30% 18%,#fff8ec,#ffb26b 52%,#9a4a16)}.t-tea,.t-drinks{background:radial-gradient(circle at 30% 18%,#fff8ec,#d8a06a 52%,#6b3517)}.t-ghee{background:radial-gradient(circle at 30% 18%,#fffef4,#fff0b3 50%,#d9a521)}.t-sugar,.t-rice,.t-pasta{background:radial-gradient(circle at 30% 18%,#ffffff,#f7e8d2 55%,#d8b56a)}.t-sauce,.t-canned{background:radial-gradient(circle at 30% 18%,#fff8ec,#f0a35e 50%,#a31621)}
 .heroCard h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}.mCard .productImage{margin-bottom:12px}
 @media(max-width:560px){.productImage{border-radius:14px}.imageLabel{font-size:12px;bottom:7px;inset-inline-start:7px}.product h3{min-height:3.2em}}
+
+/* === Exact-match polish to artifact mwq-lkhyt-bw-hll === */
+body{background:#fff8ec}
+.announce{background:linear-gradient(90deg,#2b0a0c,#7a0e14,#2b0a0c);letter-spacing:0}
+header{background:rgba(255,248,236,.92);color:#241a17;border-bottom:1px solid #ecd9b8;box-shadow:0 10px 30px #5c0d1212}
+header a{color:#4a0a10}header nav a:hover{color:#a31621}
+.brand{color:#7a0e14;font-size:27px;line-height:1.15}.brand small{color:#8a6d55}
+.headSearch{display:flex;align-items:center;background:#fff;border:1px solid #ecd9b8;border-radius:999px;padding:4px 6px 4px 14px;min-width:220px}
+.headSearch input{border:0;margin:0;padding:7px;width:150px;background:transparent}.headSearch button{padding:7px 16px}
+.cartBtn{position:relative}.cartCount{background:#7a0e14;color:#fff;border-radius:999px;padding:0 8px;margin-inline-start:6px;font-size:13px}
+.hero{margin:0;border-radius:0;min-height:660px;padding:58px 5% 30px;background:radial-gradient(1000px 560px at 12% 18%,#c0392b55,transparent),radial-gradient(700px 420px at 88% 90%,#c9a22733,transparent),linear-gradient(135deg,#160607,#3d090e 52%,#7a0e14)}
+.heroCard{background:#fff;border-radius:24px;padding:16px}
+.heroCard .productImage{background:#fff;border:0}
+.productImage{background:#fff;border:1px solid #f0e2c8}
+.productImage svg{width:92%;height:92%}
+.card{border-radius:20px;padding:14px;background:#fff}
+.priceRow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.oldPrice{color:#9a8570;text-decoration:line-through;font-weight:700}
+.cardTop{display:flex;justify-content:space-between;gap:8px;color:#a31621;font-weight:800;font-size:13px;margin-top:10px}
+.bentoCard{border:1px solid #ffffff33}
+.secTitle{letter-spacing:0}
+@media(max-width:1100px){.headSearch{display:none}}
+@media(max-width:900px){header nav{display:flex;overflow-x:auto;max-width:100%;gap:8px;padding-bottom:2px}header{flex-wrap:wrap}header nav a{background:#fff;border:1px solid #ecd9b8;border-radius:999px;padding:5px 14px;white-space:nowrap}}
+
+/* === 1:1 spec port v2 === */
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+body{font-family:Tajawal,'IBM Plex Sans Arabic',sans-serif;background:radial-gradient(700px 400px at 90% 0,#c9a22714,transparent),radial-gradient(700px 400px at 0 30%,#7a0e1410,transparent),#fff8ec;color:#2a1512}
+.announce{display:none}
+header{position:sticky;background:rgba(74,5,10,.92);backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid #c9a2274d;color:#fff}
+header a{color:#fff}.brand{color:#fff}.brand small{color:#e8c766}
+header nav a{padding:7px 14px;border-radius:999px}header nav a:first-child{background:linear-gradient(135deg,#f6e27a,#c9a227);color:#4a050a}
+.headSearch{background:#ffffff1a;border-color:#c9a22766}.headSearch input{color:#fff}.headSearch input::placeholder{color:#ffe9b8}
+.hero{min-height:720px;padding-top:52px;border-radius:0 0 2.5rem 2.5rem}
+.hero h1{font-size:clamp(54px,7vw,86px);line-height:1.04}.hero h1 span{background:linear-gradient(90deg,#f6e27a,#d4a017,#fff3c4,#b9820f,#e8c766);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e8c766;margin-inline-end:8px;animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.3;transform:scale(1.5)}}
+.searchChips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.searchChips a{color:#ffe9b8;border:1px solid #ffffff44;border-radius:999px;padding:4px 14px;text-decoration:none;font-weight:700;background:#ffffff14}
+.stats{display:flex;gap:22px;flex-wrap:wrap}.stats span{display:flex;flex-direction:column}.stats b{color:#e8c766;font-size:30px;font-family:Cairo}
+.heroRing{position:absolute;width:480px;height:480px;border:2px dashed #c9a22755;border-radius:50%;inset-inline-end:6%;top:90px;animation:spin 46s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.stage{min-height:560px}.heroCard.main{inset-inline-start:50%;transform:translateX(50%);top:36px;width:320px;border-radius:2rem;background:#fff8ec;animation:float 9s ease-in-out infinite}
+[dir=rtl] .heroCard.main{transform:translateX(50%)}
+.chip.c3{bottom:120px;inset-inline-end:10%}
+.stageNav{position:absolute;bottom:44px;inset-inline:0;display:flex;justify-content:center;align-items:center;gap:10px;z-index:5}
+.stageNav>button{width:46px;height:46px;padding:0;background:#ffffff22;border:1px solid #fff7;font-size:24px}
+.selector{position:static}.selector button{position:relative;overflow:hidden}.selector button em{position:absolute;bottom:0;inset-inline-start:0;height:3px;background:#7a0e14;animation:prog 4.6s linear forwards}@keyframes prog{from{width:0}to{width:100%}}
+.stageTrust{position:absolute;bottom:4px;inset-inline:0;text-align:center;color:#e8c766;font-weight:800;margin:0}
+.wrap{max-width:1472px}.secTitle{text-align:center;color:#5c070d}.secTitle:after{content:'✦';display:block;color:#c9a227;font-size:20px}
+.trust.five{grid-template-columns:repeat(5,1fr)}.trust div{text-align:center}
+.offerTiles .tile{min-height:256px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:2rem}
+.bento{grid-template-columns:repeat(5,1fr);grid-auto-rows:232px;grid-auto-flow:dense}.bentoCard{position:relative;padding:14px;justify-content:flex-end}.bentoCard em{position:absolute;top:14px;inset-inline-start:14px;background:#ffffffd9;color:#5c070d;font-style:normal;border-radius:999px;padding:3px 12px;font-size:13px}
+.bentoCard span{background:#fff3d9;color:#5c070d;border-radius:1rem;padding:10px 14px}.bentoCard small{color:#ffe9b8;padding:6px}
+.mCard.visual{min-height:240px;display:flex;align-items:flex-end;color:#fff;font-family:Cairo;font-size:28px;font-weight:900;text-decoration:none}
+.mCard.visual.tall{min-height:384px}.v0{background:linear-gradient(160deg,#8a3b12,#2b0608)}.v1{background:linear-gradient(160deg,#c9a227,#5c2e0e)}.v2{background:linear-gradient(160deg,#a35b17,#2b0608)}.v3{background:linear-gradient(160deg,#7a0e14,#160204)}.v4{background:linear-gradient(160deg,#e3b94e,#7a4a07)}.v5{background:linear-gradient(160deg,#c81a24,#2b0608)}
+.offersBanner{background:radial-gradient(700px 400px at 20% 20%,#c81a24,#7a0d12 55%,#2b0608);color:#fff;border-radius:2.5rem;padding:36px;display:grid;grid-template-columns:1fr 1.4fr;gap:28px;align-items:center}
+.offersBanner h2{font-size:clamp(38px,5vw,60px);margin:6px 0}.lightBtn{background:#fff;color:#7a0e14}.offerMini .modeBar{display:none}.offerMini .grid{grid-template-columns:1fr 1fr}
+.bundle{position:relative}.featuredBundle{grid-column:span 2}.bundlePill{background:#fdf0d5;border:1px solid #c9a227;border-radius:999px;padding:3px 12px;font-weight:800}.bundleTag{color:#c81a24;font-weight:900;margin-inline-start:10px}
+.builder{background:#2b0608;color:#fff;border-radius:2.5rem;padding:34px;display:grid;grid-template-columns:1fr 1.5fr;gap:28px;margin-top:28px}
+.builder h2{font-size:44px;margin:6px 0}.builderTotal{color:#e8c766;font-size:36px;font-family:Cairo}
+.builderGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.builderGrid button{background:#ffffff1a;border:1px solid #ffffff33;color:#fff;display:flex;align-items:center;gap:12px;text-align:start;border-radius:18px;padding:10px}
+.builderGrid button.on{background:#fff8ec;color:#2a1512;border-color:#c9a227}.builderGrid .productImage{width:56px;height:56px;flex:none;margin:0}.builderGrid em{margin-inline-start:auto;font-style:normal;background:#1faa55;color:#fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+.center{text-align:center}.featureStrip{background:linear-gradient(90deg,#c81a24,#7a0e14);color:#fff;border-radius:2rem;padding:26px;display:flex;justify-content:space-around;align-items:center;gap:16px;flex-wrap:wrap;margin:30px 0;font-family:Cairo;font-size:24px}
+.why{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.why div{background:#fffdf8;border:1px solid #ecd9bd;border-radius:20px;padding:20px}
+.wholesaleBanner{background:linear-gradient(160deg,#2b0608,#7a0e14);color:#fff;border-radius:2.5rem;padding:38px;text-align:center;margin:30px 0}
+.darkStory{background:linear-gradient(160deg,#7a0e14,#5c070d,#2b0608);color:#fff}.darkStory a{color:#e8c766}
+.faq{max-width:896px;margin:auto}.aboutStrip{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;background:#fffdf8;border:1px solid #ecd9bd;border-radius:2rem;padding:28px;margin-top:30px}
+.card{border-radius:24px;background:linear-gradient(180deg,#fffdf7,#fffdf8)}.grid{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}.bento{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:900px){.trust.five{grid-template-columns:repeat(3,1fr)}.offersBanner,.builder{grid-template-columns:1fr}.featuredBundle{grid-column:auto}.why{grid-template-columns:1fr 1fr}.heroCard.main{width:280px}}
+@media(max-width:560px){.grid{grid-template-columns:1fr 1fr}.bento{grid-template-columns:1fr 1fr;grid-auto-rows:200px}.trust.five{grid-template-columns:1fr 1fr}.builderGrid{grid-template-columns:1fr}.aboutStrip{grid-template-columns:1fr}}
+.oldHero{position:relative;overflow:hidden;text-align:center;color:#fff8ec;padding:64px 20px 72px;background:repeating-linear-gradient(90deg,#3a1d10 0 110px,#2c150b 110px 118px,#452412 118px 228px,#2c150b 228px 236px),linear-gradient(#4a2412,#241006);box-shadow:inset 0 0 120px #000c}
+.oldHero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 28%,#c9a22755,transparent 42%),linear-gradient(transparent 70%,#0008)}
+.oldHeroInner{position:relative;max-width:900px;margin:auto}
+.glowLogo{width:150px;height:150px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle,#a31621,#5c060d 70%);border:4px solid #c9a227;box-shadow:0 0 45px #c9a227,0 0 90px #a31621;display:grid;place-content:center;color:#f3d27a}
+.glowLogo span{font-size:72px;font-weight:900;line-height:1;text-shadow:0 2px 12px #000}
+.glowLogo small{font-weight:700}
+.oldBadge{display:inline-block;background:#7a0e14;border:1px solid #c9a227;color:#ffe9a8;border-radius:999px;padding:7px 18px;font-weight:800}
+.hugeGold{font-size:clamp(84px,16vw,190px);line-height:1.05;margin:8px 0 0;font-weight:900;background:linear-gradient(#fff2b0,#c9a227 45%,#8a6508 70%,#f3d27a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 8px #000)}
+.oldSub{font-size:clamp(24px,4vw,42px);font-weight:900;color:#fff3d6;margin:0}
+.ribbon{margin:22px auto;max-width:560px;background:linear-gradient(90deg,transparent,#7a0e14 15%,#a31621 50%,#7a0e14 85%,transparent);border-top:2px solid #c9a227;border-bottom:2px solid #c9a227;padding:12px;font-size:clamp(22px,4vw,36px);font-weight:900;color:#ffe9a8}
+.oldTag{font-size:19px;color:#f7ead0}
+.center{justify-content:center}.btn.big{padding:15px 34px;font-size:19px}
+.oldSearch{margin:24px auto 0;max-width:620px}
+.oldStats{justify-content:center;color:#ffe9a8}
+.oldCats{padding-top:34px}
+.catTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.catTile{background:linear-gradient(160deg,#fff8ec,#f3dfb8);border:2px solid #c9a22766;border-radius:20px;padding:24px 14px;text-align:center;color:#4a050a;box-shadow:0 10px 24px #7a0e1418;transition:.25s}
+.catTile:hover{transform:translateY(-5px);border-color:#c9a227}
+.catIcon{display:grid;place-content:center;width:58px;height:58px;margin:0 auto 10px;border-radius:50%;background:#7a0e14;color:#f3d27a;font-size:28px;font-weight:900;box-shadow:0 0 18px #c9a22788}
+.catTile b{display:block;font-size:19px}.catTile small{color:#7a0e14}
+.oldFeatures{margin-top:26px}
+@media(max-width:640px){.oldHero{padding:42px 14px 52px}.glowLogo{width:118px;height:118px}.glowLogo span{font-size:56px}}

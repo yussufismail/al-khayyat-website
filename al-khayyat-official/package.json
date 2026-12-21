@@ -1,0 +1,1 @@
+{"name":"al-khayyat-official","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start","db:init":"node scripts/init-db.mjs"},"dependencies":{"next":"15.5.9","react":"19.2.3","react-dom":"19.2.3","pg":"8.16.3"}}

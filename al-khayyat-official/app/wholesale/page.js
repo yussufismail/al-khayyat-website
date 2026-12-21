@@ -1,5 +1,0 @@
-"use client"; import {useState} from 'react';
-export default function P(){const [msg,setMsg]=useState('');
-async function s(e){e.preventDefault();const r=await fetch('/api/wholesale',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});setMsg(r.ok?'تم إرسال طلب الجملة، هنبعتلك قائمة الأسعار.':'حصل خطأ، كلمنا على 01033834796.')}
-return <main className="wrap narrow"><h1 className="pageTitle">طلب أسعار الجملة</h1><p className="lede">للمحلات والتجار في المنيا — ابعت طلبك وهنرد بقائمة أسعار الجملة. الإدارة: عبدالرحمن محمد · مساعد الإدارة: يوسف إسماعيل · <a href="tel:+201033834796">01033834796</a></p>
-<form className="formCard" onSubmit={s}><input name="name" required placeholder="الاسم"/><input name="shop" placeholder="اسم المحل"/><input name="phone" required placeholder="التليفون"/><textarea name="products" placeholder="المنتجات والكميات المطلوبة"/><button className="btn gold big">إرسال طلب الجملة</button></form><p className="msg">{msg}</p></main>}

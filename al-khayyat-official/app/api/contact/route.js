@@ -1,1 +1,0 @@
-import {db,ensure} from '../../../lib/db'; export async function POST(req){const b=await req.json(); if(!await ensure())return Response.json({error:'قاعدة البيانات غير مهيأة'},{status:503}); await db().query('INSERT INTO contact_messages(name,phone,message) VALUES($1,$2,$3)',['b.name||""', 'b.phone||""', 'b.message||""']); return Response.json({ok:true})}

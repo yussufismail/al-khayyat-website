@@ -1,4 +1,4 @@
-# الخياط أبو هلال — النسخة الرسمية للنشر
+# الخياط أبو هلال للمواد الغذائية — النسخة الرسمية للنشر
 
 Next.js Arabic RTL storefront with Postgres orders (COD + WhatsApp), wholesale/contact forms, and password-protected admin order view. Catalog seed: 191 real products / 12 categories exported from the existing artifact. 13 products have no confirmed price and show "اسأل عن السعر"; 29 have placeholder/category imagery flagged in descriptions and need real photos (imageKey preserved).
 

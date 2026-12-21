@@ -1,0 +1,45 @@
+name: Publish approved upgraded design
+on:
+  push:
+    branches: [main]
+    paths: ["al-khayyat-official.zip"]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Replace repository contents with zip contents
+        run: |
+          set -euo pipefail
+          test -f al-khayyat-official.zip
+          rm -rf /tmp/unzipped
+          mkdir -p /tmp/unzipped
+          unzip -q al-khayyat-official.zip -d /tmp/unzipped
+          rm -rf /tmp/unzipped/__MACOSX
+          find /tmp/unzipped -name .DS_Store -delete
+          src=/tmp/unzipped
+          count=$(find /tmp/unzipped -mindepth 1 -maxdepth 1 | wc -l)
+          if [ "$count" -eq 1 ]; then
+            only=$(find /tmp/unzipped -mindepth 1 -maxdepth 1)
+            if [ -d "$only" ] && [ -f "$only/package.json" ]; then src="$only"; fi
+          fi
+          echo "Source directory: $src"
+          ls -la "$src"
+          test -f "$src/package.json"
+          test -f "$src/index.html"
+          echo "Files in zip: $(find "$src" -type f | wc -l)"
+          if find "$src" -name '.env*' ! -name '*.example' | grep -q .; then echo 'Refusing to publish env files to a public repo'; find "$src" -name '.env*'; exit 1; fi
+          rm -rf "$src/.git" "$src/node_modules"
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$src"/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo 'No changes to commit'; exit 0; fi
+          git commit -m "Publish approved upgraded design"
+          git push

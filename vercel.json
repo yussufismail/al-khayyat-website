@@ -1,1 +1,1 @@
-{"rewrites":[{"destination":"/index.html","source":"/((?!api/|robots\\.txt$|sitemap\\.xml$|og-logo\\.jpg$).*)"}]}
+{"rewrites":[{"destination":"/index.html","source":"/((?!api/|robots\\.txt$|sitemap\\.xml$|og-logo\\.jpg$|favicon\\.png$).*)"}]}

@@ -9,6 +9,7 @@ Pause, Play, Eye, RotateCcw, ChevronRight
 } from "lucide-react";
 import { api, type ApiResponse } from "./api";
 import logoImg from "./assets/logo.jpg";
+import brandIcon from "./assets/brand-icon.png";
 import heroImg from "./assets/hero.webp";
 import grainsImg from "./assets/grains.webp";
 import oilsImg from "./assets/oils.webp";
@@ -312,11 +313,11 @@ function Header({ view, go, cartCount, mode, setMode, onCategory, onSearch }: {
   return (
     <header className="sticky top-0 z-40 bg-[#4a050a] pt-safe text-[#fff3d6] shadow-lg shadow-black/25">
       <div className="mx-auto flex max-w-[92rem] items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
-        <button type="button" onClick={() => go("home")} aria-label="الخياط أبو هلال للمواد الغذائية - الرئيسية" className="flex min-w-0 items-center gap-2 text-right sm:shrink-0 sm:gap-3">
-          <img src={logoImg} alt="شعار الخياط أبو هلال للمواد الغذائية" className="h-10 w-10 rounded-full object-cover ring-2 ring-[var(--gold)] sm:h-12 sm:w-12" />
+        <button type="button" onClick={() => go("home")} aria-label="الخياط - اختيار تثق فيه - الرئيسية" className="flex min-w-0 items-center gap-2 text-right sm:shrink-0 sm:gap-3">
+          <img src={logoImg} alt="شعار الخياط - اختيار تثق فيه" className="h-10 w-10 rounded-full object-cover ring-2 ring-[var(--gold)] sm:h-12 sm:w-12" />
           <span className="leading-tight">
-            <span className="font-display block text-[13px] font-black leading-snug sm:whitespace-nowrap sm:text-lg">الخياط أبو هلال للمواد الغذائية</span>
-            <span className="hidden text-xs font-bold text-[var(--gold-light)] sm:block">بنكسر الأسعار في المنيا — جملة وقطاعي</span>
+            <span className="font-display block text-xl font-black leading-snug sm:whitespace-nowrap sm:text-2xl">الخياط</span>
+            <span className="block text-xs font-bold text-[var(--gold-light)] sm:text-sm">اختيار تثق فيه</span>
           </span>
         </button>
         <form className="relative mx-2 hidden min-w-0 flex-1 xl:block"
@@ -361,7 +362,7 @@ function Header({ view, go, cartCount, mode, setMode, onCategory, onSearch }: {
           </button>
         ))}
       </nav>
-      <div className="pattern-band h-3.5 bg-[#2b0608]" aria-hidden="true" />
+      <div className="pattern-band h-3.5 bg-[#4a050a]" aria-hidden="true" />
     </header>
   );
 }
@@ -502,7 +503,7 @@ function Hero({ go, products, mode, onAdd, onSelect, onCategory }: {
   const slide = slides[index] ?? firstSlide;
 
   return (
-    <section className="relative overflow-hidden bg-[#2b1206] text-white" aria-label="الخياط أبو هلال للمواد الغذائية">
+    <section className="relative overflow-hidden bg-[#2b1206] text-white" aria-label="الخياط - اختيار تثق فيه">
       <img src={woodImg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" />
       <div className="absolute inset-0 bg-gradient-to-l from-[#1d0a02]/60 via-transparent to-[#1d0a02]/40" aria-hidden="true" />
       <div className="absolute inset-0 transition-opacity duration-1000" aria-hidden="true"
@@ -512,20 +513,20 @@ function Hero({ go, products, mode, onAdd, onSelect, onCategory }: {
       <div className="relative mx-auto grid max-w-[92rem] items-center gap-10 px-4 pb-14 pt-10 lg:grid-cols-2 lg:pb-16 lg:pt-14">
         <div className="anim-rise text-center lg:text-right">
           <p className="font-display inline-block -rotate-1 rounded-full bg-[#FFF3D9] px-6 py-2 text-base font-black text-[#7A0E14] shadow-xl sm:text-lg">
-            كل احتياجاتك الغذائية في مكان واحد
+            كل احتياجاتك في مكان واحد
           </p>
           <h1 className="font-display mt-4 font-black leading-[1.05]">
             <span className="gold-text flex items-center justify-center gap-3 text-[4.6rem] drop-shadow-[0_16px_34px_rgba(0,0,0,.75)] sm:text-[7.5rem] lg:justify-start xl:text-[9rem]">
               الخياط
-              <ShoppingCart className="h-12 w-12 shrink-0 text-[#e8c766] drop-shadow-[0_10px_20px_rgba(0,0,0,.7)] sm:h-20 sm:w-20" aria-hidden="true" />
+              <img src={brandIcon} alt="" aria-hidden="true" className="h-16 w-16 shrink-0 object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,.7)] sm:h-24 sm:w-24" />
             </span>
-            <span className="mt-1 block text-3xl text-white drop-shadow-[0_10px_24px_rgba(0,0,0,.8)] sm:text-5xl">— للمواد الغذائية —</span>
+            <span className="mt-1 block text-3xl text-white drop-shadow-[0_10px_24px_rgba(0,0,0,.8)] sm:text-5xl">— اختيار تثق فيه —</span>
           </h1>
           <p className="font-display mt-5 inline-block bg-[#c81a24] px-10 py-2.5 text-2xl font-black text-white shadow-2xl [clip-path:polygon(4%_0,100%_0,96%_100%,0_100%)] sm:text-3xl">
-            جودة .. ثقة .. توفير
+            مواد غذائية وعطارة — جملة وقطاعي
           </p>
           <p className="mx-auto mt-5 max-w-xl text-lg font-bold leading-relaxed text-white drop-shadow-[0_6px_16px_rgba(0,0,0,.85)] lg:mx-0 lg:text-xl">
-            <strong className="text-[#ffe9b8]">الخياط أبو هلال للمواد الغذائية</strong> — بنكسر الأسعار في المنيا،
+            <strong className="text-[#ffe9b8]">الخياط</strong> — كل احتياجاتك في مكان واحد، وبنكسر الأسعار في المنيا،
             مؤنة الشهر الأساسية بأعلى جودة تشرفك وسعر يوفر جيبك،{" "}
             <strong className="text-[#e8c766]">بسعر الجملة للقطاعي</strong>.
           </p>
@@ -623,7 +624,7 @@ function Hero({ go, products, mode, onAdd, onSelect, onCategory }: {
             )}
           </div>
 
-          <img src={logoImg} alt="شعار الخياط أبو هلال للمواد الغذائية"
+          <img src={logoImg} alt="شعار الخياط - اختيار تثق فيه"
             className="anim-floaty-slow absolute -top-4 left-2 h-24 w-24 rounded-full object-cover shadow-[0_0_70px_rgba(232,199,102,.65)] ring-4 ring-[#C9A227] sm:-left-4 sm:h-28 sm:w-28" />
           <div className="pointer-events-none absolute left-3 top-36 hidden flex-col items-start gap-2 sm:flex" aria-hidden="true">
             {slide.chips.map((chip, i) => (
@@ -1256,9 +1257,9 @@ function StoryTrust() {
       <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-l from-[#7A0E14] via-[#5c070d] to-[#2b0608] p-7 text-white shadow-2xl md:p-10">
         <div className="pattern-band absolute inset-x-0 top-0 h-4 opacity-60" aria-hidden="true" />
         <div className="flex flex-wrap items-center gap-5">
-          <img src={logoImg} alt="شعار الخياط أبو هلال للمواد الغذائية" className="h-24 w-24 rounded-full object-cover ring-4 ring-[#C9A227]" />
+          <img src={logoImg} alt="شعار الخياط - اختيار تثق فيه" className="h-24 w-24 rounded-full object-cover ring-4 ring-[#C9A227]" />
           <div className="min-w-64 flex-1">
-            <h2 className="font-display text-3xl font-black md:text-4xl">حكاية <span className="gold-text">الخياط أبو هلال للمواد الغذائية</span></h2>
+            <h2 className="font-display text-3xl font-black md:text-4xl">حكاية <span className="gold-text">الخياط - اختيار تثق فيه</span></h2>
             <p className="mt-2 max-w-2xl text-lg font-bold text-white/90">جودة تثق فيها.. وسعر يرضيك — دي وعدنا لكل بيت وتاجر في المنيا.</p>
           </div>
         </div>
@@ -1795,7 +1796,7 @@ function WhyUs() {
   ];
   return (
     <section className="mx-auto max-w-[92rem] px-4 py-14">
-      <SectionTitle title="ليه الخياط أبو هلال للمواد الغذائية؟" sub="جودة تثق فيها.. وسعر يرضيك" />
+      <SectionTitle title="ليه الخياط؟" sub="اختيار تثق فيه.. وسعر يرضيك" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {items.map((it) => (
           <div key={it.title} className="tilt-card rounded-3xl bg-[var(--surface)] p-6 shadow-lg shadow-red-900/10 ring-1 ring-[var(--border)]">
@@ -1817,7 +1818,7 @@ function AboutStrip({ go }: { go: (v: View) => void }) {
       <img src={shopImg} alt="محل الخياط أبو هلال للمواد الغذائية" className="tilt-card w-full rounded-[2.5rem] object-cover shadow-2xl shadow-red-900/25" />
       <div>
         <div className="flex items-center gap-3">
-          <img src={logoImg} alt="شعار الخياط أبو هلال للمواد الغذائية" className="h-16 w-16 rounded-full object-cover ring-2 ring-[var(--gold)]" />
+          <img src={logoImg} alt="شعار الخياط - اختيار تثق فيه" className="h-16 w-16 rounded-full object-cover ring-2 ring-[var(--gold)]" />
           <h2 className="font-display text-3xl font-black text-[var(--red-deep)] md:text-4xl">الخياط.. اسم عيلة وثقة</h2>
         </div>
         <p className="mt-4 text-lg font-medium leading-relaxed text-[var(--dim)]">
@@ -2270,7 +2271,7 @@ function AboutView({ showToast }: { showToast: (m: string) => void }) {
       <div className="grid items-center gap-8 md:grid-cols-2">
         <div className="relative">
           <img src={shopImg} alt="محل الخياط أبو هلال للمواد الغذائية" className="w-full rounded-[2.5rem] object-cover shadow-2xl shadow-red-900/25" />
-          <img src={logoImg} alt="شعار الخياط أبو هلال للمواد الغذائية" className="anim-floaty absolute -bottom-6 right-6 h-28 w-28 rounded-full object-cover shadow-2xl ring-4 ring-[var(--gold)]" />
+          <img src={logoImg} alt="شعار الخياط - اختيار تثق فيه" className="anim-floaty absolute -bottom-6 right-6 h-28 w-28 rounded-full object-cover shadow-2xl ring-4 ring-[var(--gold)]" />
         </div>
         <div>
           <h2 className="font-display text-4xl font-black leading-tight text-[var(--red-deep)]">من نحن</h2>
@@ -2656,11 +2657,11 @@ function Footer({ go, onCategory }: { go: (v: View) => void; onCategory: (k: str
       <div className="mx-auto grid max-w-[92rem] gap-10 px-4 py-12 md:grid-cols-4">
         <div>
           <div className="flex items-center gap-3">
-            <img src={logoImg} alt="شعار الخياط أبو هلال للمواد الغذائية" className="h-16 w-16 rounded-full object-cover ring-2 ring-[var(--gold)]" />
-            <p className="font-display text-xl font-black leading-snug">الخياط أبو هلال للمواد الغذائية<span className="block text-sm font-bold text-[var(--gold-light)]">بنكسر الأسعار في المنيا</span></p>
+            <img src={logoImg} alt="شعار الخياط - اختيار تثق فيه" className="h-16 w-16 rounded-full object-cover ring-2 ring-[var(--gold)]" />
+            <p className="font-display text-2xl font-black leading-snug">الخياط<span className="block text-sm font-bold text-[var(--gold-light)]">اختيار تثق فيه</span></p>
           </div>
           <p className="mt-4 font-medium leading-relaxed text-white/80">
-            مؤنة الشهر الأساسية بأعلى جودة تشرفك وسعر يوفر جيبك. بنكسر الأسعار في المنيا — جملة وقطاعي.
+            كل احتياجاتك في مكان واحد — مواد غذائية وعطارة، جملة وقطاعي، وبنكسر الأسعار في المنيا.
           </p>
           <div className="mt-5"><SocialLinks dark /></div>
         </div>
@@ -2698,7 +2699,7 @@ function Footer({ go, onCategory }: { go: (v: View) => void; onCategory: (k: str
         </>)}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-4 border-t border-white/10 px-4 py-5 text-center font-bold text-white/70">
-        <span>الخياط أبو هلال للمواد الغذائية — جودة تثق فيها.. وسعر يرضيك</span>
+        <span>الخياط - اختيار تثق فيه — كل احتياجاتك في مكان واحد</span>
         <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="ارجع لأعلى الصفحة"
           className="btn-gold flex items-center gap-1.5 rounded-full px-5 py-2 font-black">
           <ArrowUp className="h-4 w-4" /> لأعلى
